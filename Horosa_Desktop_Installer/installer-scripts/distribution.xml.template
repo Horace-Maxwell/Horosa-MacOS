@@ -3,9 +3,9 @@
      且无 OS 最小版本门 —— Intel 用户与 macOS 11.x 的 M1 用户(2020 出厂 Big Sur)能装包但
      首启即崩。本模板钉死 arm64-only + macOS 12+,并用 installation-check 给出友好拒绝。
      多语言:标题 / 欢迎页 / 许可页 / 结束页 / 拒绝提示都从 productbuild 的 resources 参数交进来的
-     en / zh-Hans / zh-Hant 三套 .lproj 里取(scripts/render_installer_resources.py 生成),安装器按系统语言挑,
+     en / zh-Hans / zh-Hant / ja 四套 .lproj 里取(scripts/render_installer_resources.py 生成),安装器按系统语言挑,
      其他语言用英文。<title> 与各 choice 的 title / description 都是 Localizable.strings 的键。
-     界面语言:「安装类型」一步总是显示(customize="always"),列出 English / 简体中文 / 繁體中文(装过本应用时
+     界面语言:「安装类型」一步总是显示(customize="always"),列出 English / 简体中文 / 繁體中文 / 日本語(装过本应用时
      或这个账户用过本应用时另有「保持现在的设置」),同一时刻只勾一项:一开始勾着的默认项是灰的、不能取消;点另一项即换过去;
      把点过的那项再取消,回到默认项(安装器不重算用户刚点的那项自身,它点过后不变灰 —— 无论怎么点都恰好勾一项)。
      新装默认勾安装器此刻的语言(= 系统语言挑中的那套),装过默认「保持」。选了某种语言就装对应的无载荷小包
@@ -35,7 +35,7 @@ function horosa_text(key, fallback) {
     return fallback;
 }
 // ── 界面语言(单选)──
-var HOROSA_UI_CHOICES = ['horosa.ui.keep', 'horosa.ui.en', 'horosa.ui.zh-Hans', 'horosa.ui.zh-Hant'];
+var HOROSA_UI_CHOICES = ['horosa.ui.keep', 'horosa.ui.en', 'horosa.ui.zh-Hans', 'horosa.ui.zh-Hant', 'horosa.ui.ja'];
 function horosa_installed_before() {
     // 装过本应用:多给「保持现在的设置」一项并默认勾它 —— 目标盘上已有本应用,或正在装的这个账户用过它
     // (应用数据目录 / 网页数据目录还在;App 拖进废纸篓、数据留着再重装也算,免得把原来的界面语言盖掉)
@@ -57,8 +57,9 @@ function horosa_ui_default(id) {
     if (horosa_installed_before()) { return id == 'horosa.ui.keep'; }
     // 新装:勾安装器此刻用的那套语言(Localizable.strings 里各套写着自己的目录名)
     var lang = horosa_text('INSTALLER_UI_LANGUAGE', 'en');
-    var want = lang == 'zh-Hans' ? 'horosa.ui.zh-Hans' : (lang == 'zh-Hant' ? 'horosa.ui.zh-Hant' : 'horosa.ui.en');
-    return id == want;
+    var want = 'horosa.ui.' + lang, known = false, i;
+    for (i = 0; i < HOROSA_UI_CHOICES.length; i++) { if (HOROSA_UI_CHOICES[i] == want) { known = true; } }
+    return id == (known ? want : 'horosa.ui.en');
 }
 function horosa_ui_winner() {
     // 用户点选后,安装器重算其余各项(不重算刚点的那项自身):只勾着一项 = 就是它;勾着两项 = 刚点的那项胜出 ——
@@ -104,6 +105,7 @@ function horosa_install_check() {
         <line choice="horosa.ui.en"/>
         <line choice="horosa.ui.zh-Hans"/>
         <line choice="horosa.ui.zh-Hant"/>
+        <line choice="horosa.ui.ja"/>
     </choices-outline>
     <choice id="default" visible="false"/>
     <choice id="__BUNDLE_ID__" visible="false">
@@ -127,8 +129,14 @@ function horosa_install_check() {
             selected="horosa_ui_winner() == 'horosa.ui.zh-Hant'" enabled="horosa_ui_winner() != 'horosa.ui.zh-Hant'">
         <pkg-ref id="__BUNDLE_ID__.ui-language.zh-Hant"/>
     </choice>
+    <choice id="horosa.ui.ja" title="CHOICE_UI_JA" description="CHOICE_UI_JA_DESC"
+            start_selected="horosa_ui_default('horosa.ui.ja')" start_enabled="!horosa_ui_default('horosa.ui.ja')"
+            selected="horosa_ui_winner() == 'horosa.ui.ja'" enabled="horosa_ui_winner() != 'horosa.ui.ja'">
+        <pkg-ref id="__BUNDLE_ID__.ui-language.ja"/>
+    </choice>
     <pkg-ref id="__BUNDLE_ID__" version="__APP_VERSION__" onConclusion="none">#__COMPONENT_PKG_NAME__</pkg-ref>
     <pkg-ref id="__BUNDLE_ID__.ui-language.en" version="__APP_VERSION__" onConclusion="none">#ui-language-en.pkg</pkg-ref>
     <pkg-ref id="__BUNDLE_ID__.ui-language.zh-Hans" version="__APP_VERSION__" onConclusion="none">#ui-language-zh-Hans.pkg</pkg-ref>
     <pkg-ref id="__BUNDLE_ID__.ui-language.zh-Hant" version="__APP_VERSION__" onConclusion="none">#ui-language-zh-Hant.pkg</pkg-ref>
+    <pkg-ref id="__BUNDLE_ID__.ui-language.ja" version="__APP_VERSION__" onConclusion="none">#ui-language-ja.pkg</pkg-ref>
 </installer-gui-script>

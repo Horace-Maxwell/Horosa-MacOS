@@ -53,22 +53,22 @@ export const castRandomCaseTool = {
 	alwaysConfirm: true,
 	timeoutMs: 120000,
 	outputSchema: { type: 'object', required: ['cid', 'created'], properties: { cid: { type: 'string' }, created: { type: 'boolean' }, cast: { type: 'string' }, record: { type: 'object' } } },
-	description: `让软件代摇 / 代抽建一条事盘(六爻蓍草或掷钱 / 灵棋 / 灵签 / 太玄 / 荆诀 / 塔罗 / 天文地占),用各技法页自己的随机源;随机结果随事盘存下可复现。每次都要用户审批;同一问题只代摇一次(用户明说重摇才 recast:true)。用户自己摇好 / 报出的结果请用 cast_divination_case。${GUIDE}:用户明说「你帮我摇一卦 / 帮我抽牌」时调用。`,
+	description: `让软件代摇 / 代抽建一条事盘(六爻蓍草或掷钱 / 灵棋 / 灵签 / 太玄 / 荆诀 / 塔罗 / 天文地占)，用各技法页自己的随机源；随机结果随事盘存下可复现。每次都要用户审批；同一问题只代摇一次(用户明说重摇才 recast:true)。用户自己摇好 / 报出的结果请用 cast_divination_case。${GUIDE}：用户明说「你帮我摇一卦 / 帮我抽牌」时调用。`,
 	inputSchema: { type: 'object', additionalProperties: false, required: ['caseType', 'question'], properties: {
 		caseType: { type: 'string', enum: RANDOM_CAST_TYPES },
-		question: { type: 'string', minLength: 1, maxLength: 2000, description: '所问(必填:一问一次按它去重)' },
-		method: { type: 'string', enum: ['yarrow', 'coins'], description: '六爻起法:yarrow 蓍草(缺省)/ coins 掷钱' },
+		question: { type: 'string', minLength: 1, maxLength: 2000, description: '所问(必填：一问一次按它去重)' },
+		method: { type: 'string', enum: ['yarrow', 'coins'], description: '六爻起法：yarrow 蓍草(缺省)/ coins 掷钱' },
 		recast: { type: 'boolean', default: false, description: '用户明说要对同一问题重摇时才为 true' },
 		divTime: { type: 'string', maxLength: 60 }, place: { type: 'string', maxLength: 80 },
 		gpsLat: { type: 'number', minimum: -90, maximum: 90 }, gpsLon: { type: 'number', minimum: -180, maximum: 180 },
 		zone: { type: 'string', pattern: '^[+-]\\d{2}:\\d{2}$' }, gender: { type: 'string', enum: ['male', 'female', 'unknown'] },
 		event: { type: 'string', maxLength: 120 },
 	} },
-	preview(args){ return { title: `软件代摇:${LABELS[args.caseType] || args.caseType}`, before: '', after: `所问:${`${args.question || ''}`.slice(0, 200)}${args.recast ? '\n(同一问题重摇)' : ''}\n由软件随机起出,结果随事盘存下` }; },
+	preview(args){ return { title: `软件代摇：${LABELS[args.caseType] || args.caseType}`, before: '', after: `所问：${`${args.question || ''}`.slice(0, 200)}${args.recast ? '\n(同一问题重摇)' : ''}\n由软件随机起出，结果随事盘存下` }; },
 	async run(args, ctx){
 		const type = args.caseType;
 		const prior = priorRandomCase(type, args.question);
-		if(prior && !args.recast){ return { ok: false, code: 'E_ARGS_INVALID', message: `这个问题已经代摇过(事盘「${prior.event}」,${prior.cid});一问一次。用户明说要重摇才带 recast:true`, data: { cid: prior.cid } }; }
+		if(prior && !args.recast){ return { ok: false, code: 'E_ARGS_INVALID', message: `这个问题已经代摇过(事盘「${prior.event}」，${prior.cid})；一问一次。用户明说要重摇才带 recast:true`, data: { cid: prior.cid } }; }
 		const randomCast = { by: 'software', question: `${args.question}`.trim(), at: new Date().toISOString(), recast: !!(prior && args.recast) };
 		const r = randomInputsOf(type, args.method);
 		if(r){

@@ -1,56 +1,61 @@
 // 命 · 其他 · 姓名:熊崎式五格剖象(天 / 人 / 地 / 外 / 总)+ 八十一数理 + 三才;比名、起名。
-// 版式按要做的事分:左栏只放输入(整名一个框、姓的字数、性别、用当前命盘的姓名、逐字笔画);中栏结论在上、五格图、三才带;
-// 右栏页签 解读 / 比名 / 起名 / 依据;底栏是卜类那一套(当前这一课 ▾ · 存为事盘 · 断语与结果 · AI助手)。
+// 版式按要做的事分:左栏只放输入(整名一个框、姓的字数、性别、用当前命盘的姓名、逐字笔画);中栏顶上 解读 / 比名 / 起名 / 依据,
+// 下面分别是名字拆成的五格图、比名表、起名工作台、出处;右栏讲正在看的那个名(起名时上面先列候选名单);还没有名字时中栏是一个大输入框。
+// 底栏是卜类那一套(当前这一课 ▾ · 存为事盘 · 断语与结果 · AI助手)。
 // 两种来源:当前命盘(读档案的姓名与性别;逐字选的繁体 / 手填笔画 / 比名候选随该命盘记录存)与自己填。
 // 自己填的姓名存成事盘(类型「姓名」,走全站事盘库:搜索、标签、置顶、回收站、版本历史、导入导出、AI 读取);
 // 载入的或刚存的那一条连在页面上:之后改性别、姓的字数、逐字选择、候选,随改随存回那一条;改了姓名本身就断开(不改那一条的名字)。
 // 纯前端计算(core/xingmingEngine),AI 挂载无头重算与本页同一份引擎与快照正文(xingmingSnapshot)。
 import React, { Component } from 'react';
 import { getDvaApp } from 'umi';
-import { XQSelect as Select, XQTabs as Tabs, XQSideSection, XQInput as Input, XQInputNumber as InputNumber, XQButton as Button, XQSegmented } from '../xq-ui';
-import XQIcon from '../xq-icons';
+import { XQSelect as Select, XQSideSection, XQInput as Input, XQInputNumber as InputNumber, XQButton as Button, XQSegmented } from '../xq-ui';
 import { sideSectionIcon } from '../../constants/sideSectionIcons';
-import { SmallTable } from '../astro/AstroExtraCommon';
+import { StageTabs, ReadCard, ReadRow } from '../zhufang/stageParts';
+import Hint from '../common/Hint';
+import { XQTextAction } from '../xq-ui/XQRowAction';
 import { saveModuleAISnapshot, clearModuleAISnapshot } from '../../utils/moduleAiSnapshot';
 import { wrapperPropsEqual } from '../../utils/chartUpdateGuard';
-import { getLocalChart, upsertLocalChart } from '../../utils/localcharts';
+import { getLocalChart, listLocalCharts, upsertLocalChart } from '../../utils/localcharts';
 import { getLocalCase, upsertLocalCase, getCaseTypeMeta, listLocalCases } from '../../utils/localcases';
 import { openKentangCaseDrawer, caseRestoreKey, parseKentangCasePayload } from '../../utils/kentangCaseSave';
 import { getStore } from '../../utils/storageutil';
 import { SCRIPT_KEEP_CLASS, SCRIPT_APPLIED_EVENT } from '../../utils/scriptMode';
 import QuickDockBar from '../common/QuickDockBar';
 import { markCaseDetached } from '../common/quickDockTargets';
-import XingMingBoard, { gradeColor } from './XingMingBoard';
-import { analyzeName, searchStrokeCombos, charsWithStrokes, hanOnly, foreignLetters, judgeNumber, GE_LABEL } from './core/xingmingEngine';
+import XingMingBoard, { Verdict } from './XingMingBoard';
+import XingMingHall from './XingMingHall';
+import QimingBench, { comboHasWx, rankCombos } from './QimingBench';
+import BimingTable from './BimingTable';
+import XingMingReading, { PreviewBar, FiveNumbers, Shelf } from './XingMingReading';
+import XingMingYiju from './XingMingYiju';
+import { GE_LABEL, analyzeName, searchStrokeCombos, hanOnly, foreignLetters, judgeNumber, isCompoundSurname } from './core/xingmingEngine';
 import {
 	XINGMING_TABS, XINGMING_PAGE_SETTINGS, CANDIDATE_MAX, XINGMING_NAME_MAX, normalizeXingmingRecord, normalizeXingmingCasePayload, xingmingCasePayload, sameXingmingCase,
-	splitName, genderOf, nameFromText, buildXingmingSnapshotText, compareCandidates, gradeLabel,
+	splitName, genderOf, nameFromText, buildXingmingSnapshotText, compareCandidates,
 } from './xingmingSnapshot';
-import { shuliDetailParts, reminderLines } from './core/xingmingText';
-import { SHULI_SOURCE } from './data/shuli81';
-import { SANCAI_SOURCE } from './data/sancai';
-import { UNIHAN_VERSION } from './data/kangxiStrokes';
 import './xingming.less';
 
-const { TabPane } = Tabs;
 const { Option } = Select;
-const FOUR = ['ren', 'di', 'wai', 'zong'];
 const PICK_MAX_STROKE = 30;
 const PICK_ROWS = 60;
 const EMPTY_FREE = { name: '', split: undefined, gender: 'male', trad: {}, overrides: {}, candidates: [] };
 const CASE_TYPE = 'xingming';
+// 还没有名字时右栏的空表:五格各由哪几个字的笔画加成
+const BLANK_GE = [['ren', '姓和名相接的两个字'], ['di', '名'], ['wai', '两头'], ['zong', '全部'], ['tian', '姓']];
 
 const cellKey = (position, ch)=>`${position === 'surname' ? 's' : 'g'}:${ch}`;
 // 同一个姓名:汉字与假名等非汉字的「字」都算;拉丁字母不算(拼音输入法组字中途)
 const nameKeyOf = (name)=>`${nameFromText(name)}|${foreignLetters(name).join('')}`;
 const genderCode = (g)=>(g === 'male' ? 1 : (g === 'female' ? 0 : ''));
-const pillClass = (grade, judged = true)=>(!judged ? 'is-none' : (grade === 'ji' ? 'is-ji' : (grade === 'xiong' || grade === 'daxiong' ? 'is-xiong' : 'is-mid')));
 
 // 切到同页别的法再切回来(本组件会卸载):自己填的姓名、连着的事盘都还在(只在本次打开里)
 let SESSION = null;
 // 已还原过的那次载入(读档去重键,含载入代次):重挂时不把同一次载入再还原一遍 —— 否则改了名、切走再切回来,又被盖回事盘里的名
 let LAST_RESTORED = '';
-export function resetXingmingSession(){ SESSION = null; LAST_RESTORED = ''; }
+// 没存过的命盘上做的逐字选择与候选:切走再切回来还在;这张盘一存下来就跟进新的那条记录。
+// known = 做选择那时已有的命盘 —— 同名的旧命盘不会被当成刚存的那一张
+let UNSAVED = null;
+export function resetXingmingSession(){ SESSION = null; LAST_RESTORED = ''; UNSAVED = null; }
 
 function dvaStore(){ try{ const app = getDvaApp(); return app && app._store ? app._store : null; }catch(e){ return null; } }
 function userStateNow(){
@@ -66,15 +71,6 @@ const currentCaseCid = (us)=>{
 const isXingmingCase = (rec)=>!!rec && getCaseTypeMeta(rec.caseType || rec.sourceModule).value === CASE_TYPE;
 const casePayloadOf = (rec)=>normalizeXingmingCasePayload(parseKentangCasePayload(rec && rec.payload));
 
-// 三才配置(如「木金木」):天、人、地三个五行各占一段 —— 英文档逐段译成 Wood / Metal / Wood,段间连接号由样式补
-function sancaiEls(sc){
-	return (
-		<span className="horosa-xingming-sancai">
-			{[sc.tian, sc.ren, sc.di].map((w, i)=><span key={i} className="horosa-xingming-sancai-el">{w}</span>)}
-		</span>
-	);
-}
-
 export default class XingMingMain extends Component{
 	constructor(props){
 		super(props);
@@ -87,10 +83,11 @@ export default class XingMingMain extends Component{
 			optsFromCase: !!(sess && sess.source === 'free' && sess.opts),
 			source: sess ? sess.source : 'chart',
 			free: sess ? sess.free : { ...EMPTY_FREE },
-			chartX: {},          // 当前命盘的 record.xingming(未存档的命盘只在本次会话)
+			chartX: {},          // 当前命盘的 record.xingming(未存档的命盘只在本次会话,见 UNSAVED)
 			chartKey: '',        // 读 chartX 时的命盘:存档的按记录号,未存档的按姓名(换到另一张未存档的盘要重来)
 			candidateDraft: '',
 			pickRow: -1, pickA: '', pickB: '', pickSig: '',
+			pickEl: '',          // 起名时想要的五行(人格或地格的数);只为这一个名字,不当缺省记住
 			preview: '',         // 中栏正在预览的名(不含姓;空 = 看当前的名)
 			// 连在页面上的那条姓名事盘:改动随改随存回去。不在这页时当前事盘换成了别的 = 不再连着(与在这页时同一规则)
 			linkedCid: sess && sess.linkedCid && currentCaseCid(userStateNow()) === sess.linkedCid ? sess.linkedCid : '',
@@ -180,7 +177,11 @@ export default class XingMingMain extends Component{
 		if(cid){
 			try{ const rec = getLocalChart(cid); x = normalizeXingmingRecord(rec && rec.xingming); }catch(e){ x = {}; }
 		}
+		const kept = UNSAVED && UNSAVED.key === `~${nameFromText(this.chartNameRaw())}` ? UNSAVED : null;
+		const justSaved = !!(cid && kept && !kept.known.has(cid) && !Object.keys(x).length);
+		if(kept && (justSaved || !cid)){ x = kept.x; }
 		this.setState({ chartX: x, chartKey: this.chartKey(), pickRow: -1, pickA: '', pickB: '', preview: this.state.source === 'chart' ? '' : this.state.preview }, ()=>this.saveSnapshot());
+		if(justSaved){ UNSAVED = null; this.persistChartX(x); }
 	}
 
 	// 当前命盘的那一份写回记录(只写 xingming 一个键;命盘名与性别不动)。未存档的命盘只留在本次会话
@@ -188,7 +189,10 @@ export default class XingMingMain extends Component{
 		const x = normalizeXingmingRecord(next);
 		this.setState({ chartX: x }, ()=>this.saveSnapshot());
 		const cid = this.chartCid();
-		if(!cid){ return; }
+		if(!cid){
+			UNSAVED = { key: this.chartKey(), x, known: new Set(listLocalCharts().map((r)=>`${r && r.cid}`)) };
+			return;
+		}
 		let exists = false;
 		try{ exists = !!getLocalChart(cid); }catch(e){ exists = false; }
 		if(!exists){ return; }
@@ -371,7 +375,8 @@ export default class XingMingMain extends Component{
 
 	// ── 输入 ──
 	// 整名一个框:当前命盘来源下一改就转成自己填(沿用这张盘的性别与逐字选择);清空 = 重新来(选择与候选一并清掉)
-	typeName(text){
+	// split:连姓的字数一起定(只写了复姓来起名);与姓名同一次更新写进去,分两次写后一次会读到更新前的名字
+	typeName(text, split){
 		const s = this.state;
 		const raw = Array.from(`${text || ''}`).slice(0, XINGMING_NAME_MAX).join('');
 		let prev = s.free;
@@ -387,8 +392,8 @@ export default class XingMingMain extends Component{
 		}else{
 			// 手选的姓的字数只在姓没变时沿用(张小明不会被套上上一个名字的「复姓」)
 			const head = (t, k)=>Array.from(nameFromText(t)).slice(0, k).join('');
-			const split = prev.split && head(raw, prev.split) === head(prevName, prev.split) ? prev.split : undefined;
-			free = { ...prev, name: raw, split };
+			const kept = prev.split && head(raw, prev.split) === head(prevName, prev.split) ? prev.split : undefined;
+			free = { ...prev, name: raw, split: split || kept };
 		}
 		// 改了姓名就与那条事盘断开(改回原名也不自动连上 —— 改走期间的选择不能悄悄写回去);要再连上:重新载入那一条
 		const unlink = s.linkedCid && nameKeyOf(raw) !== nameKeyOf(prevName) ? this.unlinkCase() : {};
@@ -497,8 +502,8 @@ export default class XingMingMain extends Component{
 			<XQSideSection iconName={sideSectionIcon('input')} title="姓名" collapsible={false}>
 				<div className="horosa-side-fields-inner horosa-xingming-name">
 					<div className="horosa-side-field">
-						<Input value={shownName} maxLength={XINGMING_NAME_MAX} placeholder="如:欧阳修" aria-label="姓名" allowClear
-							className={`horosa-xingming-name-input ${SCRIPT_KEEP_CLASS}`} onChange={(e)=>this.typeName(e.target.value)} />
+						<Input value={shownName} maxLength={XINGMING_NAME_MAX} placeholder="如：欧阳修" aria-label="姓名" allowClear
+							className="horosa-xingming-name-input" onChange={(e)=>this.typeName(e.target.value)} />
 					</div>
 					{n >= 2 ? (
 						<div className="horosa-xingming-split">
@@ -507,19 +512,16 @@ export default class XingMingMain extends Component{
 								<span className="horosa-xingming-muted">名</span><b className={SCRIPT_KEEP_CLASS}>{inp.given}</b>
 							</span>
 							<XQSegmented value={splitValue} aria-label="姓的字数" onChange={(e)=>this.setSplit(e.target.value)}
-								options={[{ label: '自动', value: 'auto' }, { label: '单姓', value: '1' }, { label: '复姓', value: '2', disabled: n < 3 }]} />
+								options={[{ label: '自动', value: 'auto' }, { label: '单姓', value: '1' }, { label: '复姓', value: '2', disabled: n < 3 && !isCompoundSurname(inp.fullName) }]} />
 						</div>
 					) : null}
 					<div className="horosa-side-field">
 						<div className="horosa-side-field-label">性别</div>
 						<XQSegmented value={gender} aria-label="性别" onChange={(e)=>this.setGender(e.target.value)}
-							options={[{ label: '男', value: 'male' }, { label: '女', value: 'female' }, { label: '未定', value: '' }]} />
+							options={[{ label: <span data-horosa-i18n="gender">男</span>, value: 'male' }, { label: <span data-horosa-i18n="gender">女</span>, value: 'female' }, { label: '未定', value: '' }]} />
 					</div>
 					{s.source === 'chart' ? (
-						<div className="horosa-xingming-src" role="status">
-							<span className="horosa-xingming-pill is-none">当前命盘</span>
-							<span>{!chartUsable ? '当前命盘没有中文姓名,在上面直接填一个。' : (this.chartSaved() ? '逐字选择与候选随这张命盘存。' : '这张命盘未存档:逐字选择与候选只在本次打开有效。')}</span>
-						</div>
+						<div className="horosa-xingming-src" role="status">{!chartUsable ? '当前命盘没有中文姓名' : (this.chartSaved() ? '用的是当前命盘的姓名，逐字选择与候选随它一起存。' : '用的是当前命盘的姓名。这张盘还没存，逐字选择与候选只在这次打开时有。')}</div>
 					) : (
 						<Button className="horosa-xingming-usechart" disabled={!chartUsable} onClick={()=>this.useChartName()}>
 							{chartUsable ? <>用当前命盘的姓名<span className={`horosa-xingming-usechart-name ${SCRIPT_KEEP_CLASS}`}>{nameFromText(chartName)}</span></> : '当前命盘没有中文姓名'}
@@ -527,32 +529,31 @@ export default class XingMingMain extends Component{
 					)}
 					{linked ? (
 						<div className="horosa-xingming-src is-case" role="status">
-							<span className="horosa-xingming-pill is-ji">已存</span>
-							<span>改动自动存回事盘<b className={`horosa-xingming-quoted ${SCRIPT_KEEP_CLASS}`}>{linked.event || inp.fullName}</b></span>
+							<span>已存成事盘，改动自动存回<b className={`horosa-xingming-quoted ${SCRIPT_KEEP_CLASS}`}>{linked.event || inp.fullName}</b></span>
 						</div>
-					) : (s.source === 'free' && result.ok ? <div className="horosa-xingming-hint">要留下这个名字与候选:底栏「存为事盘」。</div> : null)}
-					{s.caseMsg === 'write' ? <div className="horosa-xingming-msg is-bad" role="alert">没能存回事盘(本机存储写不进),请稍后再改一次。</div> : null}
+					) : null}
+					{s.caseMsg === 'write' ? <div className="horosa-xingming-msg is-bad" role="alert">没能存回事盘，本机存储写不进。</div> : null}
 				</div>
 			</XQSideSection>
 		);
 	}
 
-	// 一字一行:字 · 用的繁体 · 笔画(可手填)· 怎么数的 · 还原。i = 在整串里的序号:叠字(王丽丽)两行同字,React 的 key 要带序号
+	// 一字一行:字 · 用的繁体 · 笔画(可手填)· 怎么数的(改过的下面多一个「还原」)。i = 在整串里的序号:叠字(王丽丽)两行同字,React 的 key 要带序号
 	renderCharRow(c, i, firstGiven){
 		const key = cellKey(c.position, c.ch);
 		const b = c.breakdown;
 		let how = '';
-		let howTitle;   // 一行放不下时鼠标停上去看全(部首那一种有字形节点,另给纯文字)
-		if(c.source === 'manual'){ how = `手填 · 康熙 ${c.kangxi === null ? '—' : c.kangxi}`; }
+		let howTitle; let asIs = false;   // 一行放不下时鼠标停上去看全(部首那一种只有字形与数字,整格不随语言换)
+		if(c.source === 'manual'){ how = c.kangxi === null ? '手填' : `康熙数 ${c.kangxi}`; }
 		else if(b && b.kind === 'numeral'){ how = '数字按数值'; }
 		else if(b && b.rest === 0){ how = `部首本字 ${b.radicalStrokes}`; }
 		// 部首照康熙本字写(是字形本身,不随简繁 / 英文转换)
 		else if(b){
 			const tail = ` ${b.radicalStrokes} ${b.rest < 0 ? '−' : '+'} ${Math.abs(b.rest)}`;
 			how = <><span className={SCRIPT_KEEP_CLASS}>{b.radical}</span>{tail}</>;
-			howTitle = `${b.radical}${tail}`;
+			howTitle = `${b.radical}${tail}`; asIs = true;
 		}
-		else{ how = '查不到,请手填'; }
+		else{ how = '请手填'; }
 		if(howTitle === undefined){ howTitle = how; }
 		const inp = this.input();
 		const touched = c.source === 'manual' || Object.prototype.hasOwnProperty.call(inp.trad || {}, key);
@@ -568,8 +569,10 @@ export default class XingMingMain extends Component{
 				<InputNumber size="small" min={1} max={99} precision={0} className="horosa-xingming-strokes" aria-label={`${c.ch} 的笔画`}
 					value={c.source === 'manual' ? c.strokes : null} placeholder={c.kangxi === null ? '?' : String(c.kangxi)}
 					onChange={(v)=>this.setOverride(c.position, c.ch, v)} />
-				<span className="horosa-xingming-how" title={howTitle}>{how}</span>
-				{touched ? <Button size="small" className="horosa-xingming-reset" aria-label={`还原 ${c.ch}`} onClick={()=>this.resetChar(c.position, c.ch)}>还原</Button> : <span />}
+				<span className="horosa-xingming-how">
+					<span className={asIs ? SCRIPT_KEEP_CLASS : undefined} title={howTitle}>{how}</span>
+					{touched ? <XQTextAction className="horosa-xingming-reset" aria-label={`还原 ${c.ch}`} onClick={()=>this.resetChar(c.position, c.ch)}>还原</XQTextAction> : null}
+				</span>
 			</div>
 		);
 	}
@@ -580,7 +583,7 @@ export default class XingMingMain extends Component{
 		return (
 			<XQSideSection iconName={sideSectionIcon('list')} title="逐字笔画" storageKey="xingming.strokes" className="horosa-side-input-section">
 				<div className="horosa-side-fields-inner horosa-xingming-chars">
-					{chars.length ? chars.map((c, i)=>this.renderCharRow(c, i, i === firstGiven && firstGiven > 0)) : <div className="horosa-xingming-hint">填入姓名后逐字列出所用繁体与康熙笔画。</div>}
+					{chars.length ? chars.map((c, i)=>this.renderCharRow(c, i, i === firstGiven && firstGiven > 0)) : <div className="horosa-xingming-hint">还没填姓名</div>}
 				</div>
 			</XQSideSection>
 		);
@@ -617,171 +620,31 @@ export default class XingMingMain extends Component{
 		);
 	}
 
-	// ── 右栏 ──
-	gradePill(g, judged = true){
-		return <span className={`horosa-xingming-pill ${pillClass(g.grade, judged)}`}>{judged ? gradeLabel(g.grade) : '不论吉凶'}</span>;
-	}
-
+	// ── 中栏 ──
 	waitText(result){
-		if(result.reason === 'foreign'){ return `姓名里有汉字以外的字(${(result.foreign || []).slice(0, 6).join('、')}),本页不算:熊崎原书只按汉字的康熙笔画剖象。`; }
-		if(result.reason === 'unknownChar'){ return `查不到笔画的字:${(result.unknown || []).join('、')}。请在左栏「逐字笔画」手填。`; }
-		if(this.state.source === 'chart'){ return '当前命盘没有可用的中文姓名。在左栏直接填一个姓名。'; }
-		return '在左栏填入姓名(姓和名)后显示。';
+		if(result.reason === 'foreign'){ return `姓名里有汉字以外的字（${(result.foreign || []).slice(0, 6).join('、')}）`; }
+		if(result.reason === 'unknownChar'){ return `查不到笔画的字：${(result.unknown || []).join('、')}，请在左栏手填`; }
+		return `只有姓「${result.surname}」`;
 	}
 
-	// 解读:四格逐格的数理(各一张卡)· 天格一句 · 三才逐段 · 提醒。五个数在中栏图上已有,这里不再列表
-	renderJiedu(result){
-		if(!result.ok){ return <div className="horosa-xingming-wait">{this.waitText(result)}</div>; }
-		const s = this.state;
-		const full = s.detail === 'full';
-		const sc = result.sancai;
-		const tian = result.ge.tian;
-		const rem = reminderLines(result);
-		const relCard = (title, e, k)=>(
-			<div className="horosa-xingming-card" key={k}>
-				<div className="horosa-xingming-card-top">
-					<span className="horosa-xingming-card-name">{title}</span>
-					<span className="horosa-xingming-card-rel">{e.name}</span>
-					{this.gradePill(e)}
-				</div>
-				<div className="horosa-xingming-card-body">{e.text}</div>
-				{e.note ? <div className="horosa-xingming-card-sub">{e.note}</div> : null}
-				{e.byRen ? <div className="horosa-xingming-card-sub">{e.byRen}</div> : null}
-				{e.byTianDi ? <div className="horosa-xingming-card-sub">{e.byTianDi}</div> : null}
-				<div className="horosa-xingming-card-meta">{`原书第 ${e.page} 页`}</div>
-			</div>
-		);
-		return (
-			<div className="horosa-xingming-pane">
-				<div className="horosa-xingming-pane-head">
-					<span className="horosa-xingming-section-title">五格数理</span>
-					<XQSegmented value={s.detail} aria-label="释义" onChange={(e)=>this.setOpt({ detail: e.target.value })}
-						options={[{ label: '简要', value: 'brief' }, { label: '详细', value: 'full' }]} />
-				</div>
-				<div className="horosa-xingming-cards">
-					{FOUR.map((k)=>{
-						const g = result.ge[k];
-						return (
-							<div className="horosa-xingming-card" key={k}>
-								<div className="horosa-xingming-card-top">
-									<span className="horosa-xingming-card-name">{GE_LABEL[k]}</span>
-									<span className="horosa-xingming-card-num">{g.value}</span>
-									{g.reduced !== g.value ? <span className="horosa-xingming-muted">{`按 ${g.reduced} 论`}</span> : null}
-									{this.gradePill(g)}
-								</div>
-								<div className="horosa-xingming-card-body">{g.summary}</div>
-								{full ? shuliDetailParts(g).map((t, j)=><div className="horosa-xingming-card-sub" key={j}>{t}</div>) : null}
-							</div>
-						);
-					})}
-				</div>
-				<div className="horosa-xingming-note">
-					{`天格 ${tian.value}${result.wuge.tianJia ? '(含假数 1)' : ''}:祖先传下的数,原书不论吉凶。`}
-					{full ? tian.summary : ''}
-				</div>
-				<div className="horosa-xingming-section-title">三才</div>
-				<div className="horosa-xingming-cards">
-					{relCard('人格对天格', sc.upper, 'upper')}
-					{relCard('人格对地格', sc.lower, 'lower')}
-					{sc.whole.map((w)=>relCard('整体', w, w.key))}
-					{sc.caveats.map((c, i)=><div className="horosa-xingming-remind" key={`cv${i}`}>{c.text}</div>)}
-					{sc.triple ? (
-						<div className="horosa-xingming-card">
-							<div className="horosa-xingming-card-top">
-								<span className="horosa-xingming-card-name">三字配置</span>
-								<span className="horosa-xingming-card-rel">{sc.triple.key}</span>
-								{this.gradePill(sc.triple)}
-							</div>
-							<div className="horosa-xingming-card-body">{sc.triple.text}</div>
-							<div className="horosa-xingming-card-meta">原书第 154 页</div>
-						</div>
-					) : null}
-				</div>
-				<div className="horosa-xingming-section-title">提醒</div>
-				{rem.length ? rem.map((r, i)=><div className="horosa-xingming-remind" key={i}>{r}</div>) : <div className="horosa-xingming-note">没有需要特别留意的数。</div>}
-				<div className="horosa-xingming-note">{`释义为本软件的概括,吉凶依熊崎健翁《${SHULI_SOURCE.book}》(${SHULI_SOURCE.year})第 ${SHULI_SOURCE.listPages} 页与第 ${SHULI_SOURCE.detailPages} 页;三才依同一作者《${SANCAI_SOURCE.book}》${SANCAI_SOURCE.volume}第 ${SANCAI_SOURCE.pages} 页,原书以数理为主、三才为辅。`}</div>
-			</div>
-		);
-	}
-
-	// 比名:当前的名与各候选并排成列(一行一项);列多了横向滚,行名一列钉住。点列头的名字 = 中栏预览
-	renderBiming(inp, result){
-		const s = this.state;
-		const hasSurname = !!(result.surname || inp.surname);
-		const cands = result.ok ? compareCandidates(inp, inp.candidates) : [];
-		const cols = result.ok ? [{ given: result.given, r: result, current: true }, ...cands.map((c)=>({ given: c.given, r: c.result, current: false }))] : [];
-		const cell = (col, fn)=>(col.r.ok ? fn(col.r) : <span className="horosa-xingming-muted">{col.r.reason === 'unknownChar' ? `查不到笔画:${(col.r.unknown || []).join('、')}` : '无法剖象'}</span>);
-		const rel = (e)=><span className="horosa-xingming-cmp-rel"><span>{e.name}</span><span className={`horosa-xingming-pill ${pillClass(e.grade)}`}>{gradeLabel(e.grade)}</span></span>;
-		const rows = [
-			...FOUR.map((k)=>({ key: k, label: GE_LABEL[k], render: (r)=>(
-				<span className="horosa-xingming-cmp-ge"><b style={{ color: gradeColor(r.ge[k].grade) }}>{r.ge[k].value}</b><span className={`horosa-xingming-pill ${pillClass(r.ge[k].grade)}`}>{gradeLabel(r.ge[k].grade)}</span></span>
-			) })),
-			{ key: 'sancai', label: '三才', render: (r)=>sancaiEls(r.sancai) },
-			{ key: 'upper', label: '人格对天格', render: (r)=>rel(r.sancai.upper) },
-			{ key: 'lower', label: '人格对地格', render: (r)=>rel(r.sancai.lower) },
-			{ key: 'sum', label: '四格', render: (r)=>{
-				const nBad = FOUR.filter((k)=>r.ge[k].grade !== 'ji').length;
-				return nBad ? <span className="horosa-xingming-pill is-xiong">{`不吉 ${nBad}`}</span> : <span className="horosa-xingming-pill is-ji">全吉</span>;
-			} },
-		];
-		const linked = this.linkedCase();
-		const colKey = (c)=>`${c.current ? 'cur' : 'cand'}-${c.given}`;
-		const isPrev = (c)=>(c.current ? !s.preview : s.preview === c.given);
-		return (
-			<div className="horosa-xingming-pane">
-				<div className="horosa-xingming-add">
-					<Input value={s.candidateDraft} maxLength={4} placeholder="候选的名(不含姓)" aria-label="候选的名" disabled={!hasSurname}
-						onChange={(e)=>this.setState({ candidateDraft: e.target.value })} onPressEnter={()=>this.addCandidate(s.candidateDraft)} />
-					<Button disabled={!hasSurname || !hanOnly(s.candidateDraft)} onClick={()=>this.addCandidate(s.candidateDraft)}>加入比名</Button>
-				</div>
-				{!result.ok ? <div className="horosa-xingming-wait">{this.waitText(result)}</div> : (
-					<div className="horosa-xingming-cmp-wrap">
-						<table className="horosa-xingming-cmp">
-							<thead>
-								<tr>
-									<th scope="col" className="horosa-xingming-cmp-corner" />
-									{cols.map((c)=>(
-										<th scope="col" key={colKey(c)} className={isPrev(c) ? 'is-preview' : ''}>
-											<button type="button" className={`horosa-xingming-cmp-name ${SCRIPT_KEEP_CLASS}`} aria-pressed={isPrev(c)}
-												aria-label={c.current ? `看当前的名 ${result.surname}${c.given}` : `在中栏预览 ${result.surname}${c.given}`}
-												onClick={()=>this.setPreview(c.current ? '' : c.given)}>{`${result.surname}${c.given}`}</button>
-											{c.current ? <span className="horosa-xingming-muted">当前</span> : (
-												<Button size="small" className="horosa-xingming-cmp-remove" aria-label={`移除 ${c.given}`} onClick={()=>this.removeCandidate(c.given)}>移除</Button>
-											)}
-										</th>
-									))}
-								</tr>
-							</thead>
-							<tbody>
-								{rows.map((row)=>(
-									<tr key={row.key}>
-										<th scope="row"><span className="horosa-xingming-wrap-en">{row.label}</span></th>
-										{cols.map((c)=><td key={colKey(c)} className={isPrev(c) ? 'is-preview' : ''}>{cell(c, row.render)}</td>)}
-									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
-				)}
-				{result.ok && !cands.length ? <div className="horosa-xingming-note">还没有候选。在上面填一个名,或到「起名」页按笔画挑字。</div> : null}
-				<div className="horosa-xingming-note">{s.source === 'chart'
-					? (this.chartSaved() ? '候选名单随当前命盘存档。点列头的名字可在中栏看它的五格。' : '当前命盘未存档,候选名单只在本次打开有效。')
-					: (linked ? '候选名单随事盘里的这一条自动保存。点列头的名字可在中栏看它的五格。' : '要留下候选名单:底栏「存为事盘」。点列头的名字可在中栏看它的五格。')}</div>
-			</div>
-		);
+	// 只写了姓就来起名:「欧阳」这类两个字的姓按复姓算
+	startQiming(text){
+		this.typeName(text, isCompoundSurname(hanOnly(text)) ? 2 : undefined);
+		this.setOpt({ tab: 'qiming' });
 	}
 
 	// 起名一种组合都没有时说明为什么:单名时外格只由姓定(单姓 = 两头假数 2;复姓 = 姓首字 + 假数 1),不是吉数就不可能四格全吉;
-	// 只因三才筛掉的,提示改「不限」(先确认不限时确实有)
-	qimingEmptyText(surnameStrokes, result){
+	// 只因五行或三才筛掉的,提示放宽哪一项
+	qimingEmptyText(surnameStrokes, result, anyWx){
 		const s = this.state;
+		if(anyWx){ return `四格全吉的组合有 ${anyWx} 种，但人格和地格都不带「${s.pickEl}」。换一个五行，或选「不限」。`; }
 		if(s.pickLen === 1){
 			const wai = surnameStrokes.length === 1 ? 2 : surnameStrokes[0] + 1;
 			const j = judgeNumber(wai, result.gender);
 			if(!j || j.grade !== 'ji'){
 				return surnameStrokes.length === 1
-					? '单姓单名的外格两头都是假数,恒为 2(凶数),四格不可能全吉。可改选双名。'
-					: `复姓单名的外格是姓首字笔画加 1,恒为 ${wai},不是吉数,四格不可能全吉。可改选双名。`;
+					? '单姓单名的外格两头都是假数，恒为 2（凶数），四格不可能全吉。可改选双名。'
+					: `复姓单名的外格是姓首字笔画加 1，恒为 ${wai}，不是吉数，四格不可能全吉。可改选双名。`;
 			}
 		}
 		if(s.pickSancai === 'noXiong'){
@@ -791,162 +654,130 @@ export default class XingMingMain extends Component{
 		return '这个姓下没有四格全吉的组合。';
 	}
 
-	// 起名:列出四格全吉的笔画组合 → 点一行按笔画列字 → 点字即在中栏预览这个名 → 点星加进比名候选
+	// 起名:挑笔画组合 → 按笔画列字 → 选齐了右栏就讲这个名 → 点星收进候选
 	renderQiming(inp, result){
 		const s = this.state;
-		if(!result.ok && !(result.surnameChars && result.surnameChars.length && result.surnameChars.every((c)=>c.strokes !== null))){
-			return <div className="horosa-xingming-wait">先有姓(且查得到笔画)才能起名。</div>;
+		if(!result.surnameChars || !result.surnameChars.length || result.surnameChars.some((c)=>c.strokes === null)){
+			return <div className="zfx-blank"><div className="zfx-blank-title">先有姓才能起名</div><p>{this.waitText(result)}</p></div>;
 		}
 		const surnameStrokes = result.surnameChars.map((c)=>c.strokes);
-		const list = searchStrokeCombos(surnameStrokes, { givenLen: s.pickLen, maxStroke: PICK_MAX_STROKE, sancai: s.pickSancai, gender: result.gender });
+		const all = searchStrokeCombos(surnameStrokes, { givenLen: s.pickLen, maxStroke: PICK_MAX_STROKE, sancai: s.pickSancai, gender: result.gender });
+		const list = rankCombos(all.filter((c)=>comboHasWx(c, s.pickEl)));
 		const shown = list.slice(0, PICK_ROWS);
 		// 点中的行连同当时的姓笔画 / 性别 / 选项记一个签;姓的繁体、手填或性别改了,表换了,旧的点选作废
-		const sig = `${surnameStrokes.join('+')}|${result.gender}|${s.pickLen}|${s.pickSancai}`;
-		const sel = s.pickSig === sig && s.pickRow >= 0 && s.pickRow < shown.length ? shown[s.pickRow] : null;
-		const surname = result.surname;
-		const picked = sel ? (s.pickLen === 1 ? s.pickA : (s.pickA && s.pickB ? `${s.pickA}${s.pickB}` : '')) : '';
-		const inCands = !!picked && (inp.candidates || []).indexOf(picked) >= 0;
-		const pickChar = (slot, ch)=>{
-			const a = slot === 'a' ? ch : s.pickA;
-			const b = slot === 'b' ? ch : s.pickB;
-			const g = s.pickLen === 1 ? a : (a && b ? `${a}${b}` : '');
-			this.setState({ pickA: a, pickB: b });
-			if(g){ this.setPreview(g); }
-		};
-		const chipList = (n, value, slot)=>(
-			<div className={`horosa-xingming-chips ${SCRIPT_KEEP_CLASS}`}>
-				{charsWithStrokes(n).map((ch)=>(
-					<button type="button" key={ch} className={`horosa-xingming-chip${value === ch ? ' is-active' : ''}`} aria-pressed={value === ch} onClick={()=>pickChar(slot, ch)}>{ch}</button>
-				))}
-			</div>
-		);
-		const resetPick = { pickRow: -1, pickA: '', pickB: '', preview: '' };
+		const sig = `${surnameStrokes.join('+')}|${result.gender}|${s.pickLen}|${s.pickSancai}|${s.pickEl}`;
+		const on = s.pickSig === sig && s.pickRow >= 0 && s.pickRow < shown.length;
+		const sel = on ? shown[s.pickRow] : null;
+		const a = on ? s.pickA : '';
+		const b = on ? s.pickB : '';
+		const picked = s.pickLen === 1 ? a : (a && b ? `${a}${b}` : '');
+		const reset = { pickRow: -1, pickA: '', pickB: '', preview: '' };
 		return (
-			<div className="horosa-xingming-pane">
-				<div className="horosa-xingming-pick-opts">
-					<XQSegmented value={String(s.pickLen)} aria-label="名的字数" onChange={(e)=>{ this.setOpt({ pickLen: Number(e.target.value) }); this.setState(resetPick); }}
-						options={[{ label: '单名', value: '1' }, { label: '双名', value: '2' }]} />
-					<Select size="small" value={s.pickSancai} onChange={(v)=>{ this.setOpt({ pickSancai: v }); this.setState(resetPick); }}>
-						<Option value="any">三才不限</Option>
-						<Option value="noXiong">三才不落凶</Option>
-					</Select>
-				</div>
-				{list.length ? <div className="horosa-xingming-note">{`姓「${surname}」(${surnameStrokes.join(' + ')} 画)下四格全吉的笔画组合 ${list.length} 种${list.length > PICK_ROWS ? `,列前 ${PICK_ROWS} 种` : ''}。点一行列出可用的字,点字即在中栏预览。`}</div> : null}
-				{!list.length ? (
-					<div className="horosa-xingming-wait" role="status">{this.qimingEmptyText(surnameStrokes, result)}</div>
-				) : null}
-				{sel ? (
-					<div className="horosa-xingming-pick">
-						<div className="horosa-xingming-pick-head">
-							<span className="horosa-xingming-section-title">{`笔画 ${sel.given.join(' + ')}`}</span>
-							<Button size="small" className="horosa-xingming-pick-close" onClick={()=>this.setState(resetPick)}>收起</Button>
-						</div>
-						<div className="horosa-xingming-muted">{`第一字 ${sel.given[0]} 画`}</div>
-						{chipList(sel.given[0], s.pickA, 'a')}
-						{s.pickLen === 2 ? <>
-							<div className="horosa-xingming-muted">{`第二字 ${sel.given[1]} 画`}</div>
-							{chipList(sel.given[1], s.pickB, 'b')}
-						</> : null}
-						<div className="horosa-xingming-add">
-							<b className={SCRIPT_KEEP_CLASS}>{picked ? `${surname}${picked}` : ''}</b>
-							<Button className={`horosa-xingming-star${inCands ? ' is-on' : ''}`} disabled={!picked} onClick={()=>this.toggleCandidate(picked)}
-								aria-pressed={inCands} title={inCands ? '再点一下移出候选' : undefined}>
-								<XQIcon name="star" /><span>{inCands ? '已在候选' : '加入候选'}</span>
-							</Button>
-						</div>
-						<div className="horosa-xingming-note">笔画按名字位置的缺省繁体数;字义、读音与家族用字请自行斟酌。</div>
-					</div>
-				) : null}
-				{list.length ? <SmallTable rowKey={(r, i)=>`${r.given.join('-')}-${i}`}
-					onRowClick={(r, i)=>this.setState({ pickRow: sel && i === s.pickRow ? -1 : i, pickA: '', pickB: '', pickSig: sig, preview: '' })}
-					rowStyle={(r, i)=>(sel && i === s.pickRow ? { background: 'var(--horosa-accent-soft)' } : null)}
-					// 三才紧跟笔画(四格已全是吉数,区分各组合的主要是三才);表头包一层 horosa-xingming-wrap-en:中文不折行,英文长译名可折两行。
-					// 四个数字列不用表格件的 align:'right'(它在右侧另留 14px,四列共 40px,英文六列因此放不下右栏),改由单元格里的块自己右对齐
-					columns={[
-						{ key: 'given', title: <span className="horosa-xingming-wrap-en">笔画</span>, render: (g)=><span className="horosa-xingming-nowrap">{g.join(' + ')}</span> },
-						{ key: 'sc', title: <span className="horosa-xingming-wrap-en">三才</span>, render: (_, r)=><span className="horosa-xingming-nowrap horosa-xingming-pick-sc" title={`${r.sancai.upper.name} · ${r.sancai.lower.name}`} style={{ color: r.sancaiOk ? gradeColor('ji') : gradeColor('xiong') }}>{sancaiEls(r.sancai)}</span> },
-						...FOUR.map((k)=>({ key: k, title: <span className="horosa-xingming-wrap-en horosa-xingming-num">{GE_LABEL[k]}</span>, render: (v)=><span className="horosa-xingming-num">{v}</span> })),
-					]}
-					rows={shown.map((c)=>({ ...c, ren: c.wuge.ren, di: c.wuge.di, wai: c.wuge.wai, zong: c.wuge.zong }))} /> : null}
-			</div>
+			<QimingBench surname={result.surname} surnameStrokes={surnameStrokes} list={shown} total={list.length} sel={sel} selIndex={sel ? s.pickRow : -1}
+				pickLen={s.pickLen} pickSancai={s.pickSancai} wx={s.pickEl} a={a} b={b} inCands={!!picked && (inp.candidates || []).indexOf(picked) >= 0}
+				emptyText={list.length ? '' : this.qimingEmptyText(surnameStrokes, result, all.length)}
+				onLen={(pickLen)=>{ this.setOpt({ pickLen }); this.setState(reset); }}
+				onSancai={(pickSancai)=>{ this.setOpt({ pickSancai }); this.setState(reset); }}
+				onWx={(pickEl)=>this.setState({ ...reset, pickEl })}
+				onRow={(i)=>this.setState({ pickRow: sel && i === s.pickRow ? -1 : i, pickA: '', pickB: '', pickSig: sig, preview: '' })}
+				onChar={(slot, ch)=>{
+					const na = slot === 'a' ? ch : a;
+					const nb = slot === 'b' ? ch : b;
+					this.setState({ pickA: na, pickB: nb });
+					const g = s.pickLen === 1 ? na : (na && nb ? `${na}${nb}` : '');
+					if(g){ this.setPreview(g); }
+				}}
+				onStar={(g)=>this.toggleCandidate(g)} />
 		);
 	}
 
-	renderYiju(){
-		const card = (title, lines)=>(
-			<div className="horosa-xingming-card" key={title}>
-				<div className="horosa-xingming-card-top"><span className="horosa-xingming-card-name">{title}</span></div>
-				{lines.map((l, i)=><div className="horosa-xingming-card-body" key={i}>{l}</div>)}
-			</div>
-		);
+	renderBiming(inp, result){
+		const s = this.state;
+		const cands = compareCandidates(inp, inp.candidates);
+		const rows = [...(result.ok ? [{ given: result.given, r: result, current: true }] : []), ...cands.map((c)=>({ given: c.given, r: c.result, current: false }))];
+		const linked = this.linkedCase();
+		const note = s.source === 'chart'
+			? (this.chartSaved() ? '' : '这张命盘还没存，候选只在这次打开时有。')
+			: (linked ? '' : '还没存成事盘，候选只在这次打开时有。');
 		return (
-			<div className="horosa-xingming-pane horosa-xingming-cards">
-				{card('五格', [
-					`天格 = 姓的笔画和;人格 = 姓的末字 + 名的首字;地格 = 名的笔画和;总格 = 姓名笔画和;外格 = 总格 − 人格。`,
-					'单姓在姓上、单名在名下各补「假数 1」:天格、地格、外格算进去,总格不算。单姓单名的外格因此恒为 2。',
-					`依据:熊崎健翁《${SHULI_SOURCE.book}》(${SHULI_SOURCE.year})第 42–43 页。`,
-				])}
-				{card('笔画', [
-					'按康熙字典的笔画:部首按本字计 —— 氵 = 水 4、扌 = 手 4、忄 = 心 4、犭 = 犬 4、艹 = 艸 6、王(玉部)= 玉 5、礻 = 示 5、衤 = 衣 6、月(肉部)= 肉 6、辶 = 辵 7、左阝 = 阜 8、右阝 = 邑 7;数字一至十按数值。',
-					'简体先换成繁体再数。姓按《百家姓》的写法(叶 → 葉、后 → 后;复姓照原文,澹台 → 澹臺),名按本软件繁体界面同一套转换;一简对多繁的字可在左栏改,查不到或要按别的数法的可手填。',
-					`依据:同书第 46 页。字表由 Unicode 汉字数据库(Unihan ${UNIHAN_VERSION})的部首与部首外笔画推出(一字记了几种归部的,按康熙字典里的位置取),收国标、大五码与日本标准字约一万六千字。`,
-				])}
-				{card('八十一数', [
-					'超过 81 的数减去 80 再查(82 = 2,83 = 3 …)。21、23、33、39 是头领数:男命吉,女命大凶。',
-					`依据:同书第 44–45 页的吉凶数表、第 47–53 页简表、第 198–223 页逐数详解。表中释义是本软件的概括,不是原文。`,
-				])}
-				{card('三才', [
-					'天、人、地三格之数按个位配五行(一二木、三四火、五六土、七八金、九十水),看人格对天格、人格对地格的生克,以及天地之间的关系。',
-					`依据:熊崎健翁《${SANCAI_SOURCE.book}》${SANCAI_SOURCE.volume}(${SANCAI_SOURCE.year})第 ${SANCAI_SOURCE.pages} 页。原书以数理为主,三才为辅。`,
-				])}
-				{card('本页不做的', [
-					'不按八字喜用神配名字五行,不做生肖姓名学,也不做日文假名名字的笔画:这些不在熊崎原书里。',
-				])}
-			</div>
+			<BimingTable surname={result.surname} rows={rows} draft={s.candidateDraft} preview={s.preview} note={note}
+				onDraft={(candidateDraft)=>this.setState({ candidateDraft })} onAdd={(t)=>this.addCandidate(t)} onRemove={(g)=>this.removeCandidate(g)}
+				onPreview={(g)=>this.setPreview(g)} onQiming={()=>this.setOpt({ tab: 'qiming' })} />
 		);
 	}
 
-	renderTables(inp, result){
-		const panes = {
-			jiedu: ()=>this.renderJiedu(result),
-			biming: ()=>this.renderBiming(inp, result),
-			qiming: ()=>this.renderQiming(inp, result),
-			yiju: ()=>this.renderYiju(),
-		};
-		return (
-			<Tabs activeKey={this.state.tab} onChange={(key)=>this.setOpt({ tab: key })} tabPosition="top" className="horosa-huangji-tabs horosa-kinastro-tabs horosa-xingming-tabs">
-				{XINGMING_TABS.map((item)=>(<TabPane tab={item.label} key={item.key}><div className="horosa-xingming-scroll">{panes[item.key]()}</div></TabPane>))}
-			</Tabs>
-		);
+	// 正在看的名:预览中的,否则当前的
+	shownResult(inp, result){
+		const s = this.state;
+		if(!s.preview || !result.surnameChars || !result.surnameChars.length){ return result; }
+		return compareCandidates(inp, [s.preview])[0].result;
 	}
 
-	// 中栏:预览时上方一条(预览的是谁、加进候选、回到当前的名),下面是那个名的总览 · 五格图 · 三才带
+	previewBar(inp, result){
+		const s = this.state;
+		if(!s.preview || !result.surnameChars || !result.surnameChars.length){ return null; }
+		return <PreviewBar surname={result.surname} given={s.preview} back={result.given ? `${result.surname}${result.given}` : ''} inCands={(inp.candidates || []).indexOf(s.preview) >= 0}
+			onStar={()=>this.toggleCandidate(s.preview)} onBack={()=>this.setPreview('')} />;
+	}
+
 	renderCenter(inp, result){
 		const s = this.state;
-		let shown = result;
-		let bar = null;
-		if(s.preview && result.surnameChars && result.surnameChars.length){
-			const [c] = compareCandidates(inp, [s.preview]);
-			shown = c.result;
-			const inCands = (inp.candidates || []).indexOf(s.preview) >= 0;
-			bar = (
-				<div className="horosa-xingming-preview-bar" role="status">
-					<span className="horosa-xingming-pill is-none">预览</span>
-					<b className={SCRIPT_KEEP_CLASS}>{`${result.surname}${s.preview}`}</b>
-					<span className="horosa-xingming-preview-actions">
-						<Button size="small" className={`horosa-xingming-star${inCands ? ' is-on' : ''}`} onClick={()=>this.toggleCandidate(s.preview)}
-							aria-pressed={inCands} title={inCands ? '再点一下移出候选' : undefined}>
-							<XQIcon name="star" /><span>{inCands ? '已在候选' : '加入候选'}</span>
-						</Button>
-						<Button size="small" onClick={()=>this.setPreview('')}>{result.given ? <>回到<span className={`horosa-xingming-quoted ${SCRIPT_KEEP_CLASS}`}>{`${result.surname}${result.given}`}</span></> : '收起预览'}</Button>
-					</span>
+		const { tab } = s;
+		let scene;
+		if(tab === 'yiju'){ scene = <XingMingYiju />; }
+		else if(result.reason === 'noSurname'){
+			scene = <XingMingHall way={tab === 'qiming' ? 'qiming' : 'jiedu'} maxLength={XINGMING_NAME_MAX} onWay={(way)=>this.setOpt({ tab: way })}
+				onName={(t)=>{ this.typeName(t); if(tab !== 'jiedu'){ this.setOpt({ tab: 'jiedu' }); } }} onSurname={(t)=>this.startQiming(t)} />;
+		}else if(result.reason === 'foreign'){ scene = <div className="zfx-blank"><div className="zfx-blank-title">这个名字算不了</div><p>{this.waitText(result)}</p></div>; }
+		else if(tab === 'qiming'){ scene = this.renderQiming(inp, result); }
+		else if(tab === 'biming'){ scene = this.renderBiming(inp, result); }
+		else{
+			const shown = this.shownResult(inp, result);
+			scene = shown.ok ? <>{this.previewBar(inp, result)}<XingMingBoard result={shown} /></> : (
+				<div className="zfx-blank"><div className="zfx-blank-title">{shown.reason === 'unknownChar' ? '有字查不到笔画' : '还差名字'}</div><p>{this.waitText(shown)}</p>
+					{shown.reason === 'noGiven' ? <XQTextAction onClick={()=>this.startQiming(result.surname)}>去起名</XQTextAction> : null}
 				</div>
 			);
 		}
 		return (
 			<div className="horosa-huangji-board-host horosa-kinastro-board-host horosa-xingming-center">
-				{bar}
-				<XingMingBoard result={shown} emptyText={shown.ok ? '' : this.waitText(shown)} />
+				<div className="zfx-stage">
+					<StageTabs value={tab} items={XINGMING_TABS} onChange={(key)=>this.setOpt({ tab: key })} label="姓名" />
+					<div className={`horosa-xingming-scene is-${tab}`}>{scene}</div>
+				</div>
+			</div>
+		);
+	}
+
+	// ── 右栏 ──
+	renderReading(inp, result){
+		const s = this.state;
+		const shown = this.shownResult(inp, result);
+		const hasSurname = !!(result.surnameChars && result.surnameChars.length) && result.reason !== 'foreign';
+		const list = compareCandidates(inp, inp.candidates);
+		return (
+			<div className="zfx-read" key={s.tab}>
+				{hasSurname && (s.tab === 'qiming' || (s.tab === 'jiedu' && list.length)) ? (
+					<Shelf surname={result.surname} list={list} preview={s.preview} onPreview={(g)=>this.setPreview(g)} onRemove={(g)=>this.removeCandidate(g)} onCompare={()=>this.setOpt({ tab: 'biming' })} />
+				) : null}
+				{shown.ok && s.tab !== 'jiedu' ? (
+					<ReadCard title={<span className={SCRIPT_KEEP_CLASS}>{`${shown.surname}${shown.given}`}</span>} aside={s.preview ? null : '当前的名'}>
+						{this.previewBar(inp, result)}
+						<Verdict result={shown} />
+						<FiveNumbers result={shown} />
+					</ReadCard>
+				) : null}
+				{shown.ok ? <XingMingReading result={shown} detail={s.detail} onDetail={(detail)=>this.setOpt({ detail })} /> : null}
+				{!shown.ok && (!hasSurname || s.tab === 'jiedu') ? (
+					<>
+						<ReadCard title={<>五格<Hint>每个数按八十一数各有一句吉凶。人格是主运，最要紧；外格是副运；天格从祖上来，不论吉凶。</Hint></>}>
+							{BLANK_GE.map(([k, say])=><ReadRow key={k} mark={<b className="is-none">—</b>} name={GE_LABEL[k]} value="—">{say}</ReadRow>)}
+						</ReadCard>
+						<ReadCard title={<>三才<Hint>天、人、地三格的五行看相生相克。</Hint></>}>
+							<ReadRow name="人格对天格" value="—" /><ReadRow name="人格对地格" value="—" />
+						</ReadCard>
+					</>
+				) : null}
 			</div>
 		);
 	}
@@ -989,15 +820,7 @@ export default class XingMingMain extends Component{
 						<div className="horosa-chart-stage horosa-chart-stage-redesign horosa-huangji-chart-panel xq-chart-renderer" style={{ position: 'relative' }}>
 							{this.renderCenter(inp, result)}
 						</div>
-						<div className="horosa-inspector-panel horosa-astro-content-panel horosa-huangji-info-panel">
-							<div className="horosa-side-panel-heading horosa-huangji-info-heading-main">
-								<div>
-									<div className="horosa-side-panel-title">姓名学</div>
-									<div className="horosa-side-panel-subtitle">五格 · 八十一数 · 三才</div>
-								</div>
-							</div>
-							{this.renderTables(inp, result)}
-						</div>
+						<div className="horosa-inspector-panel horosa-astro-content-panel horosa-huangji-info-panel">{this.renderReading(inp, result)}</div>
 						{this.renderTechniqueRail()}
 					</div>
 					{this.renderBottomQuickDock(result)}

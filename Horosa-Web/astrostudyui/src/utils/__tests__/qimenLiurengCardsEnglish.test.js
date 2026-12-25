@@ -9,7 +9,7 @@ const QM_SCOPES = ['dunjia glyphtext', 'sanshiunited', 'zeri dunjia'];
 describe('奇门用神分论:整行英文', ()=>{
 	it('用神落宫:八宫、中宫、不在盘中;别的写法不硬套「不在盘中」', ()=>{
 		QM_SCOPES.forEach((sc)=>{
-			expect(toEn('用神＝日干「丙」（阳·实质），落 离9宫；时干为平台（事之表象）。', sc)).toMatch(/^Useful God = Day Stem "Bing" .*in Li 9 Palace; the Hour Stem/);
+			expect(toEn('用神＝日干「丙」（阳·实质），落 离9宫；时干为平台（事之表象）。', sc)).toMatch(/^Useful God = Day Stem “Bing” .*in Li 9 Palace; the Hour Stem/);
 			expect(toEn('用神＝日干「丙」（阳·实质），落 中5宫；时干为平台（事之表象）。', sc)).toContain('in Center 5 Palace');
 		});
 		// 择日页内嵌奇门走全站句式,「落 —」照原样写 in —;奇门页 / 三式合一按奇门句式写 not in chart
@@ -47,7 +47,7 @@ describe('奇门用神分论:整行英文', ()=>{
 	});
 	it('孤辰 / 寡宿六合化解整行', ()=>{
 		QM_SCOPES.forEach((sc)=>{
-			expect(toEn('孤辰（子）：于 坎·正北 用「丑（牛）」六合住', sc)).toBe('Lonely Star (Zi): At Kan · North, bind it with its Six Harmony partner "Chou (Ox)"');
+			expect(toEn('孤辰（子）：于 坎·正北 用「丑（牛）」六合住', sc)).toBe('Lonely Star (Zi): At Kan · North, bind it with its Six Harmony partner “Chou (Ox)”');
 		});
 	});
 	it('旺相休囚死卡的星名与盘上同名;「表象」与「实质」同为首字母大写', ()=>{

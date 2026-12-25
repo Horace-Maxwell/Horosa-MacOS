@@ -411,7 +411,7 @@ describe('buildBabylonSnapshotText 微黄道段', () => {
 		const bab = buildHoroscope({ moon: 287.5, sun: 100.0 }, JDN, {});
 		const text = buildBabylonSnapshotText(bab, {});
 		expect(text).toContain('[微黄道]');
-		expect(text).toContain('十二分变体:B(加于点本身/楔文)');
+		expect(text).toContain('十二分变体：B（加于点本身/楔文）');
 		expect(text).toContain('×12 微宫');
 		expect(text).toContain('×13 图式月位');
 		expect(text).toContain('×277 历日');
@@ -422,7 +422,7 @@ describe('buildBabylonSnapshotText 微黄道段', () => {
 	it('变体 A 随口径改标注', () => {
 		const bab = buildHoroscope({ moon: 10 }, JDN, { dodecaVariant: 'A' });
 		const text = buildBabylonSnapshotText(bab, { dodecaVariant: 'A' });
-		expect(text).toContain('A(加于宫起点)');
+		expect(text).toContain('A（加于宫起点）');
 	});
 
 	it('月与日皆缺 → 整段不产(零空段)', () => {
@@ -455,7 +455,7 @@ describe('buildBabylonSnapshotText 三页签候选段(Q-443)', () => {
 		expect(text).toContain(`| 8 | ${jA[7].lon.toFixed(2)}° |`);
 		expect(text).toMatch(/◆ 木星（System A）/);
 		expect(text).toContain('◆ 月亮多列星历');
-		expect(text).toContain('出生日:第 ');
+		expect(text).toContain('出生日：第 ');
 		expect(text).toContain('本盘目标年取数（S.E.');
 		expect(text).not.toMatch(/undefined|NaN/);
 		const noLons = buildBabylonEphemerisSection(bab, {}, {});

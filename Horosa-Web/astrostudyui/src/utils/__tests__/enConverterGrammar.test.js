@@ -114,7 +114,7 @@ test('六壬课式提要:空亡之传标出', ()=>{
 
 test('择日阿拉伯点的受照段、卜卦恒星行、择日页内嵌的太乙八门', () => {
 	expect(toEn('精神点 落 天秤 8.4°·第 4 宫（定位星 金星）；受吉星木星六合、金星合；受凶星土星冲', 'auxchart'))
-		.toBe('Lot of Spirit at Libra 8.4° · H4 (dispositor Venus); benefic sextile from Jupiter, conjunction from Venus; malefic opposition from Saturn');
+		.toBe('Lot of Spirit at Libra 8.4° · H4 (dispositor Venus); aspected by benefic Jupiter (sextile) and Venus (conjunction) and by malefic Saturn (opposition)');
 	expect(toEn('命主·月亮：北落师门（差0.6°)；事项·火星：毕宿五（差1.2°)', 'auxchart')).toBe('Querent · Moon: Fomalhaut (orb 0.6°); Quesited · Mars: Aldebaran (orb 1.2°)');
 	expect(toEn('命主/事项·金星：北落师门（差0.6°)', 'auxchart')).toBe('Querent / Quesited · Venus: Fomalhaut (orb 0.6°)');
 	expect(toEn('命主·太阳：尾宿九（差0.9°)、侯（差0.7°)；月亮·月亮：北落师门（差0.8°)', 'auxchart'))

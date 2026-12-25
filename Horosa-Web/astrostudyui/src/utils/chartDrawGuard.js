@@ -29,6 +29,12 @@ export function redrawChartsNowForExport(flush){
 	});
 }
 
+// 颜色全走 CSS 变量的图换主题不必重画,只在取图临时改了画布大小时跟着重画
+export function watchExportRedraw(redraw){
+	THEME_REDRAWERS.add(redraw);
+	return ()=>{ THEME_REDRAWERS.delete(redraw); };
+}
+
 // 界面简繁切换后重画 canvas 上的字(单源;与主题重画同范式:合帧、去重、卸载后不回调 —— 由 subscribeScriptMode 保证)。
 // SVG / DOM 里的字由显示层自动转换,不必订阅;只有 canvas / WebGL 纹理上已画好的字要宿主重画
 // (风水罗盘 / 天文馆标签 / 3D 标签 / echarts)。合同:src/utils/__tests__/scriptModeCanvasHosts.test.js。
@@ -78,6 +84,20 @@ export function sameChartDrawSig(a, b){
 		}
 	}
 	return true;
+}
+
+// 父层每次渲染都新包一层对象({ 本命盘, 外圈盘 }),里面装的还是同一份数据:逐键引用全同就沿用上一次那个对象,
+// 签名里的引用比较才不会把「重新包了一层」当成「换了盘」。deepKeys 里的键再往里比一层(该键的值本身也是每次新包的)。
+function sameRefs(a, b, deepKeys){
+	if(a === b){ return true; }
+	if(!a || !b || typeof a !== 'object' || typeof b !== 'object'){ return false; }
+	const ka = Object.keys(a);
+	if(ka.length !== Object.keys(b).length){ return false; }
+	return ka.every((k)=>Object.prototype.hasOwnProperty.call(b, k)
+		&& (a[k] === b[k] || (!!deepKeys && deepKeys.indexOf(k) >= 0 && sameRefs(a[k], b[k], null))));
+}
+export function reuseSameValue(prev, next, deepKeys){
+	return sameRefs(prev, next, deepKeys) ? prev : next;
 }
 
 // 仅「非零尺寸成功绘制」后才记录签名:隐藏期(0×0)不记 → 变可见时 w/h 变 → 必重画。

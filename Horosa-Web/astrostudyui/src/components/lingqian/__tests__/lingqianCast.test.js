@@ -53,7 +53,7 @@ describe('求签', ()=>{
 			expect(a.no >= 1 && a.no <= 64).toBe(true);
 		}
 	});
-	it('落签不偏:真随机种子 6400 次,每支签的次数都在期望值上下合理范围内', ()=>{
+	it('落签不偏:真随机种子 6400 次，每支签的次数都在期望值上下合理范围内', ()=>{
 		const count = 64;
 		const hits = Array(count).fill(0);
 		for(let i = 0; i < 6400; i++){ hits[drawLingqian(newEntropySeed(LINGQIAN_ENTROPY_BYTES), { count, jiao: 'none' }).no - 1] += 1; }
@@ -82,7 +82,7 @@ describe('种子来源', ()=>{
 
 describe('求签经过的一句话', ()=>{
 	it('一轮成立 / 多轮重求', ()=>{
-		expect(roundsSummary([{ no: 23, throws: ['sheng'], ok: true }], lingqianOrdinal)).toBe('得第二十三签 · 掷筊:圣筊');
-		expect(roundsSummary([{ no: 5, throws: ['yin'], ok: false }, { no: 7, throws: [], ok: true }], lingqianOrdinal)).toBe('第 2 轮得第七签(前 1 轮未得圣筊,签放回重求)');
+		expect(roundsSummary([{ no: 23, throws: ['sheng'], ok: true }], lingqianOrdinal)).toBe('得第二十三签 · 掷筊：圣筊');
+		expect(roundsSummary([{ no: 5, throws: ['yin'], ok: false }, { no: 7, throws: [], ok: true }], lingqianOrdinal)).toBe('第 2 轮得第七签(前 1 轮未得圣筊，签放回重求)');
 	});
 });

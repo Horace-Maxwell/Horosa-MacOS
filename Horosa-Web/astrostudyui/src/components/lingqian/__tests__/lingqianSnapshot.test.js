@@ -35,7 +35,7 @@ describe('灵签快照', ()=>{
 		const jie = section(t, '解签').map((l)=>l.split(':')[0]);
 		expect(jie).toEqual(['圣意', '东坡解', '碧仙注', '解曰', '释义']);
 		expect(section(t, '分类断')[0]).toMatch(/^【所问】婚姻:明知不合/);
-		expect(section(t, '起盘信息')[0]).toBe('所问:婚事成否(问类:婚姻)');
+		expect(section(t, '起盘信息')[0]).toBe('所问：婚事成否(问类：婚姻)');
 		expect(section(t, '求签')).toContain('方式:手动查签(按已求得的签号查签文,本机未摇签)');
 		expect(section(t, '典故')[0]).toMatch(/^【吳王愛西施】/);
 	});
@@ -55,7 +55,7 @@ describe('灵签快照', ()=>{
 		const rounds = [{ no: 5, throws: ['xiao'], ok: false }, { no: 7, throws: ['sheng', 'yin'], ok: false }, { no: 9, throws: ['sheng', 'sheng', 'sheng'], ok: true }];
 		const t = buildLingqianSnapshotText({ set: 'guandi', no: 9, rounds, jiao: 'three' });
 		expect(section(t, '求签')).toContain('确认:连三圣筊');
-		expect(section(t, '求签')).toContain('经过:第 3 轮得第九签(前 2 轮未得圣筊,签放回重求) · 掷筊:圣筊 圣筊 圣筊');
+		expect(section(t, '求签')).toContain('经过:第 3 轮得第九签(前 2 轮未得圣筊，签放回重求) · 掷筊：圣筊 圣筊 圣筊');
 	});
 	it('查不到的签谱 / 签号回空串', ()=>{
 		expect(buildLingqianSnapshotText({ set: 'nope', no: 1 })).toBe('');
@@ -67,7 +67,7 @@ describe('无头重算(按 payload 回放)', ()=>{
 	const payload = { set: 'guandi', no: 23, rounds: [{ no: 23, throws: ['sheng'], ok: true }], options: { jiao: 'one', question: '问财', category: 'wealth', visible: { dongpo: false } } };
 	it('与页面同一份快照;缺签谱或签号回空串', ()=>{
 		const t = buildLingqianSnapshotForCase(payload, {});
-		expect(section(t, '起盘信息')[0]).toBe('所问:问财(问类:求财)');
+		expect(section(t, '起盘信息')[0]).toBe('所问：问财(问类：求财)');
 		expect(section(t, '解签').map((l)=>l.split(':')[0])).not.toContain('东坡解');
 		expect(buildLingqianSnapshotForCase({ options: {} }, {})).toBe('');
 	});
@@ -111,7 +111,7 @@ describe('挂载齿轮逐档判别', ()=>{
 			});
 		});
 	});
-	it('问类十三档:各档把本类断语标【所问】排最前,随档跟存档的问类', ()=>{
+	it('问类十三档:各档把本类断语标【所问】排最前，随档跟存档的问类', ()=>{
 		const sign = guandi.signs.find((g)=>g.fenlei && Object.keys(g.fenlei).length >= 12);
 		expect(sign).toBeTruthy();
 		const asked = (t)=>section(t, '分类断').filter((l)=>l.indexOf('【所问】') === 0).map((l)=>l.slice(4).split(':')[0]);
@@ -119,7 +119,7 @@ describe('挂载齿轮逐档判别', ()=>{
 		LINGQIAN_CATEGORY_OPTIONS.forEach((o)=>{
 			const other = o.value === 'farm' ? 'travel' : 'farm';
 			const t = buildLingqianSnapshotForCase({ ...caseOf(sign.no, {}), options: { category: other } }, { category: o.value });
-			expect(section(t, '起盘信息')[0]).toBe(`(未录问事;问类:${o.label})`);
+			expect(section(t, '起盘信息')[0]).toBe(`(未录问事；问类：${o.label})`);
 			expect(asked(t)).toEqual(o.fenlei.filter((k)=>sign.fenlei[k]).map((k)=>LINGQIAN_FENLEI_LABEL[k] || k));
 			if(o.value !== 'general'){ expect(asked(t).length).toBeGreaterThan(0); }
 			seen.add(asked(t).join('/'));
@@ -127,7 +127,7 @@ describe('挂载齿轮逐档判别', ()=>{
 		expect(seen.size).toBe(LINGQIAN_CATEGORY_OPTIONS.length);
 		// 空 = 随档:存档问的是求财,就按求财排
 		const follow = buildLingqianSnapshotForCase({ ...caseOf(sign.no, {}), options: { category: 'wealth' } }, { category: '' });
-		expect(section(follow, '起盘信息')[0]).toBe('(未录问事;问类:求财)');
+		expect(section(follow, '起盘信息')[0]).toBe('(未录问事；问类：求财)');
 		expect(asked(follow)[0]).toBe('求财');
 	});
 });
@@ -141,5 +141,16 @@ describe('问类高亮与校记', ()=>{
 	it('校记的「甲■乙」显示成「甲 / 乙」', ()=>{
 		expect(lingqianNoteText('益■愈')).toBe('益 / 愈');
 		expect(findLingqianSign('guandi', 23).notes[0]).toEqual({ at: 'shengyi', v: '益■愈' });
+	});
+	it('校记随签文进快照,隐藏的解签段不带它的校记;底本不带来源代号;没写完的括注去掉', ()=>{
+		const at = (no, visible)=>section(buildLingqianSnapshotText({ set: 'guandi', no, rounds: [], visible }), '签诗').find((l)=>/^校记:/.test(l));
+		expect(at(11)).toBe('校记:签诗 道 / 識；碧仙注 自宜 / 允相宜');
+		expect(at(11, { bixian: false })).toBe('校记:签诗 道 / 識');
+		const plain = LINGQIAN_SETS.find((s)=>s.key === 'guandi').signs.find((g)=>!(g.notes || []).length);
+		expect(at(plain.no)).toBe(undefined);
+		expect(LINGQIAN_SETS.find((s)=>s.key === 'guandi').signs.filter((g)=>(g.notes || []).length && !at(g.no))).toEqual([]);
+		expect(at(95)).toMatch(/借喻白首。\)$/);
+		LINGQIAN_SETS.forEach((s)=>expect(buildLingqianSnapshotText({ set: s.key, no: 1, rounds: [] })).not.toMatch(/HFL|WYG/));
+		expect(section(buildLingqianSnapshotText({ set: 'hongen', no: 1, rounds: [] }), '求签')).toContain('底本:正統道藏 · 涵芬樓影印本');
 	});
 });

@@ -1,11 +1,11 @@
 #!/bin/bash
 # 安装器多语言真机核验(不打包、不签名、不开任何窗口):
-#   1. 按本仓配置渲染 en / zh-Hans / zh-Hant 三套安装器资源(生成器自带自检)
+#   1. 按本仓配置渲染 en / zh-Hans / zh-Hant / ja 四套安装器资源(生成器自带自检)
 #   2. 用分发模板 + 一个空壳组件包真跑一次 productbuild(模板 XML 写坏、资源目录不认,这里就会失败)
-#   3. 用系统 installer 命令按不同系统语言读包标题,断言:英文 / 简体 / 繁体(含港台)各取对应应用名,
-#      其他语言(法 / 日 / 德)退到英文
+#   3. 用系统 installer 命令按不同系统语言读包标题,断言:英文 / 简体 / 繁体(含港台)/ 日文各取对应应用名,
+#      其他语言(法 / 德)退到英文
 #   4. 「安装类型」一步的应用界面语言选项(check_installer_language_choices.py):新装 / 装过两种情形各出一个包,
-#      断言默认项、单选、点选换项、三语标题、各装各的小包;再在临时目录真跑三个小包的 postinstall,断言写下的语言
+#      断言默认项、单选、点选换项、四语标题、各装各的小包;再在临时目录真跑四个小包的 postinstall,断言写下的语言
 # 预检 [50] 调用;单独跑:bash verify_installer_localization.sh
 set -euo pipefail
 # 出口守卫(bash 3.2 下 set -u 中止时 EXIT trap 拿到 0;守卫把没经显式 exit 的退出改判 1)
@@ -24,13 +24,13 @@ for tool in pkgbuild productbuild installer pkgutil python3; do
   command -v "${tool}" >/dev/null 2>&1 || { echo "verify_installer_localization: 缺 ${tool}" >&2; exit 1; }
 done
 
-IFS=$'\t' read -r NAME_HANS NAME_HANT NAME_EN < <(python3 - "${CONFIG}" <<'PY'
+IFS=$'\t' read -r NAME_HANS NAME_HANT NAME_EN NAME_JA < <(python3 - "${CONFIG}" <<'PY'
 import json, sys
 c = json.load(open(sys.argv[1], encoding='utf-8'))
-print(c.get('appName', ''), c.get('appNameHant', ''), c.get('appNameEn', ''), sep='\t')
+print(c.get('appName', ''), c.get('appNameHant', ''), c.get('appNameEn', ''), c.get('appNameJa', ''), sep='\t')
 PY
 )
-[ -n "${NAME_HANS}" ] && [ -n "${NAME_HANT}" ] && [ -n "${NAME_EN}" ] || { echo "release_config 缺 appName / appNameHant / appNameEn" >&2; exit 1; }
+[ -n "${NAME_HANS}" ] && [ -n "${NAME_HANT}" ] && [ -n "${NAME_EN}" ] && [ -n "${NAME_JA}" ] || { echo "release_config 缺 appName / appNameHant / appNameEn / appNameJa" >&2; exit 1; }
 
 python3 "${INSTALLER_ROOT}/scripts/render_installer_resources.py" --out "${WORK}/res" --config "${CONFIG}" --version 0.0.0
 
@@ -38,7 +38,7 @@ mkdir -p "${WORK}/root/horosa-l10n-probe" "${WORK}/comp"
 echo probe > "${WORK}/root/horosa-l10n-probe/probe.txt"
 pkgbuild --quiet --root "${WORK}/root" --identifier com.horosa.l10n.probe --version 0.0.0 \
   --install-location /private/tmp "${WORK}/comp/probe.pkg"
-# 界面语言的三个小包:与发布构建同一个脚本出
+# 界面语言的四个小包:与发布构建同一个脚本出
 bash "${INSTALLER_ROOT}/scripts/build_ui_language_pkgs.sh" "${WORK}/comp" com.horosa.l10n.probe 0.0.0 "${CONFIG}" >/dev/null
 
 # 「装过本应用」按目标盘 /Applications/<应用名>.app 判;核验用两个名字各出一个包:
@@ -76,13 +76,14 @@ check "zh-Hant" "${NAME_HANT}"
 check "zh-HK" "${NAME_HANT}"
 check "zh-TW" "${NAME_HANT}"
 check "fr" "${NAME_EN}"
-check "ja" "${NAME_EN}"
+check "ja" "${NAME_JA}"
+check "ja-JP" "${NAME_JA}"
 check "de, zh-Hans" "${NAME_HANS}"
 [ "${BAD}" = "0" ] || exit 1
 
-# 包里三套资源都在(productbuild 认得目录名,原样收进 Resources)
+# 包里四套资源都在(productbuild 认得目录名,原样收进 Resources)
 pkgutil --expand "${WORK}/product.pkg" "${WORK}/expanded" >/dev/null
-for L in en zh-Hans zh-Hant; do
+for L in en zh-Hans zh-Hant ja; do
   for f in Localizable.strings welcome.html license.html conclusion.html; do
     [ -s "${WORK}/expanded/Resources/${L}.lproj/${f}" ] || { echo "  ✗ 包内缺 Resources/${L}.lproj/${f}" >&2; exit 1; }
   done
@@ -102,8 +103,8 @@ else
   echo "  ⚠ 本机没有 /Applications/${PRESENT_NAME}.app,「目标盘上有 App」一种情形没核" >&2
 fi
 
-# 三个小包:包内只有 postinstall,在净化 PATH(≈安装沙盒)下真跑,共享目录重定向到临时目录
-for PAIR in en:en zh-Hans:hans zh-Hant:hant; do
+# 四个小包:包内只有 postinstall,在净化 PATH(≈安装沙盒)下真跑,共享目录重定向到临时目录
+for PAIR in en:en zh-Hans:hans zh-Hant:hant ja:ja; do
   L="${PAIR%%:*}"; WANT="${PAIR##*:}"
   [ -d "${WORK}/expanded/ui-language-${L}.pkg" ] || { echo "  ✗ 成品包里缺 ui-language-${L}.pkg" >&2; exit 1; }
   [ -z "$(/usr/bin/find "${WORK}/expanded/ui-language-${L}.pkg" -name Payload -size +0 2>/dev/null)" ] || { echo "  ✗ ui-language-${L}.pkg 带了载荷(应只有脚本)" >&2; exit 1; }
@@ -122,6 +123,18 @@ for PAIR in en:en zh-Hans:hans zh-Hant:hant; do
   [ "${GOT}" = "${WANT}" ] && [ -n "${NONCE}" ] || { echo "  ✗ ui-language-${L}.pkg 写下的是「${GOT}」/「${NONCE}」,应为 ${WANT} + 一次性编号" >&2; exit 1; }
   [ "$(/usr/bin/stat -f%u "${SHARED}/installer-ui-language.txt")" = "${ME}" ] || { echo "  ✗ ui-language-${L}.pkg 写下的文件不归安装的账户" >&2; exit 1; }
   [ "$(/usr/bin/stat -f%Lp "${SHARED}/installer-ui-language.txt")" = "644" ] || { echo "  ✗ ui-language-${L}.pkg 写下的文件权限不是 644" >&2; exit 1; }
+  # 共享目录里有人事先放了链接:指向的文件一个字节不动、权限不变,链接本身被换成新写的文件;共享目录自己是链接就不写
+  S3="${WORK}/shared-${L}-planted"; VICTIM="${WORK}/victim-${L}"; VDIR="${WORK}/victim-dir-${L}"
+  mkdir -p "${S3}" "${VDIR}"; printf 'secret' > "${VICTIM}"; chmod 600 "${VICTIM}"
+  ln -s "${VICTIM}" "${S3}/installer-ui-language.txt.tmp"; ln -s "${VDIR}" "${S3}/installer-ui-language.txt"
+  run_post "${S3}" HOROSA_UI_LANGUAGE_OWNER_UID="${ME}" || { echo "  ✗ ui-language-${L}.pkg 遇到链接时退出码非 0" >&2; exit 1; }
+  [ "$(cat "${VICTIM}")" = "secret" ] && [ "$(/usr/bin/stat -f%Lp "${VICTIM}")" = "600" ] && [ -z "$(ls -A "${VDIR}")" ] \
+    || { echo "  ✗ ui-language-${L}.pkg 跟着共享目录里的链接写到了别处" >&2; exit 1; }
+  [ ! -L "${S3}/installer-ui-language.txt" ] && [ "$(sed -n 1p "${S3}/installer-ui-language.txt")" = "${WANT}" ] || { echo "  ✗ ui-language-${L}.pkg 没把链接换成自己写的文件" >&2; exit 1; }
+  ln -s "${VDIR}" "${WORK}/shared-${L}-link"
+  run_post "${WORK}/shared-${L}-link" HOROSA_UI_LANGUAGE_OWNER_UID="${ME}" || { echo "  ✗ ui-language-${L}.pkg 在共享目录是链接时退出码非 0" >&2; exit 1; }
+  [ -z "$(ls -A "${VDIR}")" ] || { echo "  ✗ ui-language-${L}.pkg 写进了链接指向的目录" >&2; exit 1; }
+  [ -z "$(/usr/bin/find "${WORK}" -maxdepth 1 -name '.shared-*-ui-language.*')" ] || { echo "  ✗ ui-language-${L}.pkg 留下了临时目录" >&2; exit 1; }
   # 命令行安装 / 没人登录(屏幕前是 root)/ 取不到账户:都不写,一切照旧
   for CASE in "COMMAND_LINE_INSTALL=1 HOROSA_UI_LANGUAGE_OWNER_UID=${ME}" "HOROSA_UI_LANGUAGE_OWNER_UID=0" "HOROSA_UI_LANGUAGE_OWNER_UID=x"; do
     S2="${WORK}/shared-${L}-skip-$(printf '%s' "${CASE}" | /usr/bin/shasum | cut -c1-8)"
@@ -133,5 +146,5 @@ for PAIR in en:en zh-Hans:hans zh-Hant:hant; do
   : > "${WORK}/blocked-${L}"
   run_post "${WORK}/blocked-${L}" HOROSA_UI_LANGUAGE_OWNER_UID="${ME}" || { echo "  ✗ ui-language-${L}.pkg 写不进去时让安装失败了(应照常退出 0)" >&2; exit 1; }
 done
-echo "installer localization ok: 标题按系统语言取对(英 / 简 / 繁 / 港台 / 其他语言退英文),三套页面都在包里;界面语言选项与三个小包都对"
+echo "installer localization ok: 标题按系统语言取对(英 / 简 / 繁 / 港台 / 日 / 其他语言退英文),四套页面都在包里;界面语言选项与四个小包都对"
 exit 0

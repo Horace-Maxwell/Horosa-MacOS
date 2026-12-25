@@ -4,8 +4,9 @@ jest.mock('../../../utils/moduleAiSnapshot', () => {
 	const actual = jest.requireActual('../../../utils/moduleAiSnapshot');
 	return { __esModule: true, ...actual, saveModuleAISnapshot: (m, t) => { mockSnaps.push([m, t]); } };
 });
+import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import XingMingMain from '../XingMingMain';
+import XingMingMain, { resetXingmingSession } from '../XingMingMain';
 import { upsertLocalChart, getLocalChart } from '../../../utils/localcharts';
 import { XINGMING_TABS, XINGMING_SECTIONS, xingmingInputFromRecord, buildXingmingSnapshotText, buildXingmingSnapshotLines, compareCandidates, normalizeXingmingRecord } from '../xingmingSnapshot';
 import { analyzeName, GE_KEYS } from '../core/xingmingEngine';
@@ -20,7 +21,7 @@ const mk = (props)=>{
 describe('姓名页', ()=>{
 	beforeEach(()=>{ window.localStorage.clear(); mockSnaps = []; });
 
-	test('当前命盘:读档案姓名与性别,复姓按《百家姓》自动拆', ()=>{
+	test('当前命盘:读档案姓名与性别，复姓按《百家姓》自动拆', ()=>{
 		const i = mk({ fields: chartFields('', '欧阳修', 1) });
 		const inp = i.input();
 		expect(inp).toMatchObject({ surname: '欧阳', given: '修', gender: 'male' });
@@ -44,7 +45,7 @@ describe('姓名页', ()=>{
 		expect(getLocalChart('xm-1').xingming.candidates).toBeUndefined();
 	});
 
-	test('自己填:在姓名框里一改就转成自己填;输入与逐字选择只在页面里,不写任何命盘记录', ()=>{
+	test('自己填:在姓名框里一改就转成自己填；输入与逐字选择只在页面里,不写任何命盘记录', ()=>{
 		upsertLocalChart({ cid: 'xm-2', name: '张伟', birth: '1990-01-01 12:00:00', gender: 1 });
 		const i = mk({ fields: chartFields('xm-2', '张伟', 1) });
 		i.loadChartX();
@@ -148,44 +149,84 @@ describe('姓名页', ()=>{
 		expect(i.input()).toMatchObject({ surname: '欧阳', given: '修' });
 	});
 
-	test('起名:点一行后按笔画列字,点字即预览,星号加进比名', ()=>{
+	test('起名:点一种笔画后按笔画列字,点字即预览,星号加进比名', ()=>{
 		const i = mk({ fields: null });
 		i.typeName('张伟');
 		i.state.tab = 'qiming';
-		// 照真点:从起名表上取 onRowClick 点第一行
-		const findProp = (el, name)=>{
-			if(!el || typeof el !== 'object'){ return null; }
-			if(Array.isArray(el)){ for(const x of el){ const r = findProp(x, name); if(r){ return r; } } return null; }
-			if(el.props && typeof el.props[name] === 'function'){ return el.props[name]; }
-			return el.props ? findProp(el.props.children, name) : null;
-		};
-		const inp = i.input();
-		findProp(i.renderQiming(inp, analyzeName(inp)), 'onRowClick')({}, 0);
+		// 照真点:工作台交出来的回调就是按钮的 onClick;字的次序从渲染出来的按钮里读
+		const bench = ()=>i.renderQiming(i.input(), analyzeName(i.input())).props;
+		const chips = ()=>{ const out = []; const html = renderToStaticMarkup(i.renderQiming(i.input(), analyzeName(i.input()))); const re = /class="horosa-xingming-chip[^"]*"[^>]*>([^<]+)</g; let m = re.exec(html); while(m){ out.push(m[1]); m = re.exec(html); } return out; };
+		expect(chips()).toEqual([]);
+		bench().onRow(0);
 		const html = renderToStaticMarkup(i.render());
 		expect(html).toContain('horosa-xingming-chip');
-		// 点第一字、第二字的第一个字:中栏预览这个名
-		const findChip = (el, out = [])=>{
-			if(!el || typeof el !== 'object'){ return out; }
-			if(Array.isArray(el)){ el.forEach((x)=>findChip(x, out)); return out; }
-			if(el.props && /horosa-xingming-chip/.test(el.props.className || '') && typeof el.props.onClick === 'function'){ out.push(el); }
-			if(el.props){ findChip(el.props.children, out); }
-			return out;
-		};
 		// 双名:先列第一字、再列第二字 —— 点第一组的头一个、第二组的末一个
-		const chips = findChip(i.renderQiming(inp, analyzeName(inp)));
-		chips[0].props.onClick();
-		expect(i.state.pickA).toBe(chips[0].key);
+		const first = chips()[0];
+		bench().onChar('a', first);
+		expect(i.state.pickA).toBe(first);
 		expect(i.state.preview).toBe('');   // 双名只点了一个字,还不预览
-		const chipsAfter = findChip(i.renderQiming(inp, analyzeName(inp)));
-		chipsAfter[chipsAfter.length - 1].props.onClick();
-		expect(i.state.pickB).toBe(chipsAfter[chipsAfter.length - 1].key);
-		expect(i.state.preview).toBe(`${i.state.pickA}${i.state.pickB}`);
+		const last = chips().pop();
+		bench().onChar('b', last);
+		expect(i.state.pickB).toBe(last);
+		expect(i.state.preview).toBe(`${first}${last}`);
 		expect(renderToStaticMarkup(i.render())).toContain('horosa-xingming-preview-bar');
 		// 姓的笔画 / 性别 / 选项一变,表换了,旧的点选作废(不再列字)
 		i.state.free = { ...i.state.free, gender: 'female' };
 		expect(renderToStaticMarkup(i.render())).not.toContain('horosa-xingming-chip');
 		i.addCandidate('子轩');
 		expect(i.input().candidates).toEqual(['子轩']);
+	});
+
+	test('起名按五行筛:只留人格或地格带这个五行的组合；换了五行,旧的点选作废;筛空时说得出原因', ()=>{
+		const i = mk({ fields: null });
+		i.typeName('张伟');
+		i.state.tab = 'qiming';
+		const bench = ()=>i.renderQiming(i.input(), analyzeName(i.input())).props;
+		const all = bench().total;
+		bench().onRow(0);
+		expect(bench().sel).not.toBeNull();
+		let sum = 0;
+		['木', '火', '土', '金', '水'].forEach((wx)=>{
+			bench().onWx(wx);
+			const p = bench();
+			expect(p.sel).toBeNull();
+			expect(p.total).toBeLessThan(all);
+			p.list.forEach((c)=>expect([c.sancai.ren, c.sancai.di]).toContain(wx));
+			if(!p.total){ expect(p.emptyText).toContain(wx); }
+			sum += p.total;
+		});
+		expect(sum).toBeGreaterThanOrEqual(all);
+		// 三才不落凶的排在前面
+		bench().onWx('');
+		const ok = bench().list.map((c)=>c.sancaiOk);
+		expect(ok.lastIndexOf(true)).toBeLessThan(ok.indexOf(false) < 0 ? ok.length : ok.indexOf(false));
+	});
+
+	test('还没有名字时:写一个姓就能起名，两个字的复姓按复姓算', ()=>{
+		const i = mk({ fields: null });
+		i.startQiming('欧阳');
+		expect(i.state.tab).toBe('qiming');
+		expect(i.input()).toMatchObject({ surname: '欧阳', given: '' });
+		expect(i.renderQiming(i.input(), analyzeName(i.input())).props.surnameStrokes).toHaveLength(2);
+		i.startQiming('李');
+		expect(i.input()).toMatchObject({ surname: '李', given: '' });
+	});
+	test('🔴 真浏览器里一次点击的几处 setState 攒到最后才写:复姓照样分得对,不动命盘、不丢刚写的姓', ()=>{
+		// 与 React 事件里的批量更新一样:处理完才把每一笔并进去
+		const click = (i, run)=>{
+			const own = i.setState; const queue = [];
+			i.setState = (patch, done)=>queue.push([patch, done]);
+			run(); i.setState = own;
+			queue.forEach(([patch])=>own.call(i, patch)); queue.forEach(([, done])=>{ if(done){ done(); } });
+		};
+		const a = mk({ fields: null }); a.persistChartX = jest.fn();
+		click(a, ()=>a.startQiming('欧阳'));
+		expect(a.input()).toMatchObject({ surname: '欧阳', given: '' });
+		expect(a.state.tab).toBe('qiming');
+		expect(a.persistChartX).not.toHaveBeenCalled();
+		const b = mk({ fields: null }); b.typeName('张'); b.typeName('');
+		click(b, ()=>b.startQiming('司马'));
+		expect(b.input()).toMatchObject({ surname: '司马', given: '' });
 	});
 });
 
@@ -202,7 +243,7 @@ describe('姓名设置语义', ()=>{
 		expect([inp.surname, inp.given]).toEqual(['欧', '阳修']);
 		expect(grids(inp)).toEqual([16, 32, 27, 11, 42]);
 	});
-	test('释义 brief:只给四格断语,不附吉凶依据与特别数,天格不列释义', ()=>{
+	test('释义 brief:只给四格断语，不附吉凶依据与特别数,天格不列释义', ()=>{
 		const t = buildXingmingSnapshotText({ surname: '九条', given: '武子', gender: 'female' }, { detail: 'brief' });
 		expect(t).toContain('人格 19:凶');
 		expect(t).not.toContain('吉凶依据');
@@ -211,7 +252,7 @@ describe('姓名设置语义', ()=>{
 	});
 	test('释义 full:各格附吉凶依据与特别数(人格 19 为短命数),天格也列释义并注明不论吉凶', ()=>{
 		const t = buildXingmingSnapshotText({ surname: '九条', given: '武子', gender: 'female' }, { detail: 'full' });
-		expect(t).toMatch(/人格 19:凶 —— [^\n]*;吉凶依据:第 44 页吉凶数表明列;特别数:短命数\(第 44 页\)/);
+		expect(t).toMatch(/人格 19:凶 —— [^\n]*;吉凶依据：第 44 页吉凶数表明列;特别数：短命数\(第 44 页\)/);
 		expect(t).toContain('天格 20:不论吉凶(第 43 页)');
 	});
 });
@@ -272,6 +313,33 @@ describe('审查回归(页面与记录)', ()=>{
 		i.props = { ...prev, fields: chartFields('', '李小龙', 1) };
 		i.componentDidUpdate(prev);
 		expect(i.input()).toMatchObject({ surname: '李', given: '小龙' });
+	});
+
+	test('🔴 没存过的盘上做的选择:切走再回来还在;存成命盘就跟进新的那条,同名的旧命盘不受影响', ()=>{
+		resetXingmingSession();
+		upsertLocalChart({ cid: 'xm-old', name: '王小明', birth: '1970-01-01 12:00:00', gender: 1 });
+		const i = mk({ fields: chartFields('', '王小明', 1) });
+		i.loadChartX();
+		i.persistChartX({ ...i.state.chartX, candidates: ['小鸣', '晓明'] });
+		const again = mk({ fields: chartFields('', '王小明', 1) });
+		again.loadChartX();
+		expect(again.state.chartX.candidates).toEqual(['小鸣', '晓明']);
+		// 打开同名的旧命盘:不带过去
+		const old = mk({ fields: chartFields('xm-old', '王小明', 1) });
+		old.loadChartX();
+		expect(old.state.chartX.candidates || []).toEqual([]);
+		// 这张盘存成新的一条
+		upsertLocalChart({ cid: 'xm-new', name: '王小明', birth: '1990-01-01 12:00:00', gender: 1 });
+		const prev = again.props;
+		again.props = { ...prev, fields: chartFields('xm-new', '王小明', 1) };
+		again.componentDidUpdate(prev);
+		expect(again.state.chartX.candidates).toEqual(['小鸣', '晓明']);
+		expect(getLocalChart('xm-new').xingming.candidates).toEqual(['小鸣', '晓明']);
+		expect((getLocalChart('xm-old').xingming || {}).candidates || []).toEqual([]);
+		// 已经跟过去了:再开一张同名没存的盘是空的
+		const fresh = mk({ fields: chartFields('', '王小明', 1) });
+		fresh.loadChartX();
+		expect(fresh.state.chartX.candidates || []).toEqual([]);
 	});
 
 	test('命盘名里有日文假名:整名不算,不出快照', ()=>{

@@ -1,7 +1,7 @@
 #!/bin/bash
-# 安装器「界面语言」一步的三个无载荷小包(ui-language-en / ui-language-zh-Hans / ui-language-zh-Hant .pkg):
+# 安装器「界面语言」一步的四个无载荷小包(ui-language-en / -zh-Hans / -zh-Hant / -ja .pkg):
 # 每个只带一段 postinstall,把所选语言写进共享目录的 installer-ui-language.txt(App 下次启动采用一次)。
-# 分发模板(installer-scripts/distribution.xml.template)按这三个文件名引用;发布构建与
+# 分发模板(installer-scripts/distribution.xml.template)按这些文件名引用;发布构建与
 # verify_installer_localization.sh 都调本脚本,核验的就是发出去的那一份。
 # 用法: bash build_ui_language_pkgs.sh <输出目录> <应用 bundle id> <版本> [release_config.json]
 set -euo pipefail
@@ -25,7 +25,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/horosa-ui-language.XXXXXX")"
 trap 'hx_on_exit /bin/rm -rf -- "${WORK:?}"' EXIT
 
 # 安装器语言目录名 → App 的界面档(与桌面壳 ShellScript / 页面 scriptMode 的取值同一套)
-for PAIR in en:en zh-Hans:hans zh-Hant:hant; do
+for PAIR in en:en zh-Hans:hans zh-Hant:hant ja:ja; do
   LANG_DIR="${PAIR%%:*}"
   SCRIPT="${PAIR##*:}"
   mkdir -p "${WORK}/${LANG_DIR}"
@@ -42,5 +42,5 @@ for PAIR in en:en zh-Hans:hans zh-Hant:hant; do
     --identifier "${BUNDLE_ID}.ui-language.${LANG_DIR}" --version "${VERSION}" \
     "${OUT_DIR}/ui-language-${LANG_DIR}.pkg"
 done
-echo "ui-language pkgs ok: ${OUT_DIR}/ui-language-{en,zh-Hans,zh-Hant}.pkg"
+echo "ui-language pkgs ok: ${OUT_DIR}/ui-language-{en,zh-Hans,zh-Hant,ja}.pkg"
 exit 0

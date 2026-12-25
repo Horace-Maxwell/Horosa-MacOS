@@ -88,7 +88,7 @@ const PAGES = {
 	} },
 	guazhan: { kind: 'A', axes: {
 		netCache: 'existing', stepPrefetch: 'na:随机摇卦冻结(仅时间卦随时间,本地即时)', stepSelect: 'na:同左',
-		optionPrefetch: 'na:本地引擎即时', dataPrewarm: 'na:起卦一次性', localMemo: 'existing', scu: 'existing',
+		optionPrefetch: 'na:本地引擎即时', dataPrewarm: 'na:起卦一次性', localMemo: 'existing(六爻 getLiuyaoAnalysis、梅花 getMeihuaAnalysis 各 4 槽)', scu: 'existing',
 		drawGuard: 'existing', keepStale: 'na:本地即时',
 	} },
 	taiyi: { kind: 'C', axes: {
@@ -121,8 +121,8 @@ const PAGES = {
 	} },
 	planetarium: { kind: 'TOOL', axes: {
 		netCache: 'na:实时状态端点(NoCache 哨兵[71])', stepPrefetch: 'na:实时漫游', stepSelect: 'na:实时漫游',
-		optionPrefetch: 'na:实时漫游', dataPrewarm: 'na:实时漫游', localMemo: 'na:babylon 场景',
-		scu: 'existing', drawGuard: 'na:babylon 自管增量', keepStale: 'na:实时渲染',
+		optionPrefetch: 'na:实时漫游', dataPrewarm: 'na:实时漫游', localMemo: 'na:星历按段取样、段内插值',
+		scu: 'existing', drawGuard: 'na:引擎只在画面有变化时画', keepStale: 'na:实时渲染',
 	} },
 	calendar: { kind: 'A', axes: {
 		netCache: 'existing', stepPrefetch: 'na:整月翻页本地缓存(localCalcCache+IDB)', stepSelect: 'na:同左',

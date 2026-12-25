@@ -26,13 +26,15 @@ export function nowStr(){
 	return `${y}-${m}-${d} ${hh}:${mm}:${ss}`;
 }
 
-// 标签(group 字段)解析:JSON 数组串 → 数组;裸字符串 → [它];空 → []。与 listTags 聚合同源口径。
+// 标签(group 字段)解析:JSON 数组串 → 数组;裸字符串(外来 NDJSON 写 "group":"家人")→ [它];
+// 像 JSON 却解析不了的(以 [ / { 起头的坏串)当坏数据,不当一个标签;空 → []。与 listTags 聚合同源口径。
 export function parseGroupTags(group){
 	if(group === undefined || group === null || group === ''){ return []; }
 	if(group instanceof Array){ return group.map((t)=>`${t}`.trim()).filter(Boolean); }
 	if(typeof group === 'string'){
 		const parsed = safeParseJson(group, null);
 		if(parsed instanceof Array){ return parsed.map((t)=>`${t}`.trim()).filter(Boolean); }
+		if(/^\s*[[{]/.test(group)){ return []; }
 		return group.trim() ? [group.trim()] : [];
 	}
 	return [`${group}`];

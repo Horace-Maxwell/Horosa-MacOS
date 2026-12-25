@@ -514,6 +514,19 @@ public class NongliHelper {
 			// (逐日查表只比日历日期,两边同一时区换算、时区相消)。东八区与原先逐字节相同;其他时区此前按当地时区求朔
 			// 得「当地农历」,与八字主盘 / 紫微本地路径(查北京农历表)可差一天。
 			Map<String, Object>[] months = getNongliMonths(year, NONGLI_TABLE_ZONE, ctx);
+			// 远古年份的一月上旬可能早于本年朔日表的第一格:那几天属于上一年表的最后一个月
+			String day = birth.split(" ")[0];
+			if(ad < 0 && !day.startsWith("-")) {
+				day = "-" + day;
+			}
+			if(monthStartNum(months[0], zone) > DateTimeUtility.getDateNum(day + " 00:00:00", zone) + 0.5) {
+				int prevy = ConvertUtility.getValueAsInt(year) - 1;
+				if(prevy == 0) {
+					prevy = -1;
+				}
+				int curad = ConvertUtility.getValueAsInt(year) < 0 ? -1 : 1;
+				return getNongli(ad, birth, zone, getNongliMonths(prevy + "", NONGLI_TABLE_ZONE, ctx), months, curad, lon, ctx, persistCache);
+			}
 			Map<String, Object>[] nextmonths = getNongliMonths(nexty + "", NONGLI_TABLE_ZONE, ctx);
 			return getNongli(ad, birth, zone, months, nextmonths, nextad, lon, ctx, persistCache);
 		}
@@ -666,7 +679,8 @@ public class NongliHelper {
 		
 			if(nongli.dayInt == 30) {
 				RealDate nextRealdate = JdnHelper.addOffset(realBirth, zone, 1);
-				NongLi nextnongli = getNongLi(orgad, nextRealdate.realDate, zone, lon, after23NewDay, directTime, ctx, persistCache);
+				// realBirth 已经换算成视时,往后看一天时不能再换算一次(偏东的地方除夕夜不到零点就会被推成初一)
+				NongLi nextnongli = getNongLi(orgad, nextRealdate.realDate, zone, lon, after23NewDay, true, ctx, persistCache);
 				if(nextnongli.dayInt == 2) {
 					nextnongli.dayInt = 1;
 					nextnongli.day = "初一";
@@ -876,43 +890,6 @@ public class NongliHelper {
 		}else {
 			res.put("nongli", nl.toMap());					
 		}
-	}
-	
-	
-	public static void main(String[] args) {
-		String date = "2012-06-18";
-		date = "1985-02-13 22:38:00";
-//		date = "0001-01-01";
-//		date = "1500-02-29";
-//		date = "1976-07-06";
-//		date = "1995-09-26";
-//		date = "1974-12-20";
-		date = "1975-09-05 04:34:21";
-		date = "1985-03-20 04:34:21";
-		date = "1500-02-20 12:34:21";
-		date = "1984-11-25 06:34:21";
-		date = "2020-11-07 12:00:00";
-		date = "2022-12-23 12:00:00";
-		date = "-5079-12-23 12:00:00";
-		date = "2023-06-02 13:02:03";
-
-		String zone = "+08:00";
-		String lon = "118e32";
-		String lat = "36n37";
-		lon = "119e18";
-		lat = "26n05";
-		
-		int ad = 1;
-		if(date.startsWith("-")) {
-			ad = -1;
-		}
-		
-		NongLi res = getNongLi(ad, date, zone, lon, false);
-		String json = JsonUtility.encodePretty(res);
-		System.out.println(json);
-		
-//		String lonstr = convertZoneToLon("-04:30");
-//		System.out.println(lonstr);
 	}
 	
 }

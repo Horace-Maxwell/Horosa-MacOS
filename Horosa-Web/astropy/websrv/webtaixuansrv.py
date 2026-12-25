@@ -289,7 +289,7 @@ def _ganzhi_payload(year, month, day, hour, after23=1, hour_gan_next=1, zone_hou
             "source": "cnlunar",
             "reason": reason,
             "ignored": ["after23NewDay", "lateZiHourUseNextDay", "zone"],
-            "note": "四柱权威口径不可用,已按 cnlunar 回落:日界 / 晚子时 / 时区未生效",
+            "note": "四柱权威口径不可用，已按 cnlunar 回落：日界 / 晚子时 / 时区未生效",
         },
     }
 

@@ -1,5 +1,6 @@
 import React, { Component } from 'react';
 import { XQDesignScaleBox } from '../xq-ui';
+import Hint from '../common/Hint';
 import { filterShenShaByGroups } from '../../utils/baziShenShaLocal';
 // 盘上名词的白话一句(鼠标停在字上看);白话表按需加载,到了重画一次
 import { plainGlossReady, refreshWhenPlainGlossLoads } from '../../utils/plainGlossLazy';
@@ -52,12 +53,12 @@ class BaZiAncientChart extends Component{
 			{ key: 'year', label: '年柱', tag: '命主·纲', primary: true },
 			{ key: 'month', label: '月柱' },
 			{ key: 'day', label: '日柱' },
-			{ key: 'time', label: '时柱' },
+			{ key: 'time', label: '时柱', tag: this.props.timeUnknown ? '不详' : undefined, dim: !!this.props.timeUnknown },
 			{ key: 'tai', label: '胎元', tag: '第五柱', fifth: true },
 		].map((c)=>({ ...c, p: four[c.key] })).filter((c)=>c.p);
 
 		const td = (content, c, extra)=>(
-			<div className={`horosa-bazi-anc-td ${c.primary ? 'is-primary' : ''} ${c.fifth ? 'is-fifth' : ''} ${extra || ''}`} key={c.key}>{content}</div>
+			<div className={`horosa-bazi-anc-td ${c.primary ? 'is-primary' : ''} ${c.fifth ? 'is-fifth' : ''}${c.dim ? ' is-time-unknown' : ''} ${extra || ''}`} key={c.key}>{content}</div>
 		);
 		const row = (label, render)=>(
 			<div className="horosa-bazi-anc-tr" key={label}>
@@ -101,7 +102,7 @@ class BaZiAncientChart extends Component{
 		return (
 			<div className="horosa-bazi-ancient" data-horosa-export-root="bazi">
 				{schoolBar}
-				<div className="horosa-bazi-ancient-note">古法（禄命·纳音派）：以年柱为纲，重纳音五行生克 · 纳音长生 · 神煞，胎元列为第五柱；论断不以日干为我（表中「主星」与藏干十神仍按日干列出，仅供与子平对照）。</div>
+				<div className="horosa-bazi-ancient-note">古法（禄命·纳音派）<Hint>以年柱为纲，重纳音五行生克 · 纳音长生 · 神煞，胎元列为第五柱；论断不以日干为我（表中「主星」与藏干十神仍按日干列出，仅供与子平对照）。</Hint></div>
 				{/* 柱表栏宽不足设计宽时按设计宽排版再整体等比缩(放得下时逐像素不变):表头与「日元」不再逐字竖排 */}
 				<XQDesignScaleBox designWidth={BAZI_ANCIENT_TABLE_DESIGN_W}>
 				<div className="horosa-bazi-anc-table">

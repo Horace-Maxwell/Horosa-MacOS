@@ -12,6 +12,7 @@ import { dunjiaCellGeometry, dunjiaCenterGeometry, dunjiaCellInsets, qimenCellHa
 import { getDeclaredZoom } from '../../utils/zoomDomain';
 import { isUiEnglish, subscribeUiScript } from '../../utils/uiEnglish';
 import { HTML_DESIGN_BOX_ATTR } from '../../utils/chartTextFloor';
+import { createDeferredResizeObserver } from '../../utils/deferredResizeObserver';
 import { XQToggle } from '../xq-ui';
 import { markChartTip } from '../../utils/chartTipRegistry';
 
@@ -92,7 +93,7 @@ export function getBoardTimeInfo(pan){
 	const clockHm = safe(direct && direct.hm, '') || (safe(pan && pan.timeStr, '').length >= 5 ? safe(pan && pan.timeStr, '').substr(0, 5) : '--:--');
 	if(solar && (solar.date || solar.hm)){
 		return {
-			dateText: solar.date || clockDate || '日期--',
+			dateText: clockDate || solar.date || '日期--',	// 日期紧挨着「直接时间」:照钟表那一天写(真太阳时退回前一天时,两者不是同一日;与三式合一同)
 			clockHm,
 			solarHm: solar.hm || '--:--',
 		};
@@ -111,17 +112,37 @@ export function getBoardTimeInfo(pan){
 	};
 }
 
-const DUNJIA_BOARD_SCU_KEYS = ['pan', 'boardScale', 'boardWidthBound'];   // boardWidthBound:只决定盘面字下限的设计盒标记
+const DUNJIA_BOARD_SCU_KEYS = ['pan', 'boardScale', 'boardWidthBound', 'boardHeight'];   // boardWidthBound:只决定盘面字下限的设计盒标记
 
 class DunJiaBoard extends Component{
 	componentDidMount(){
 		// 切换显示语言:表头与中宫的英文排版不同,要重画
 		this._detachScript = subscribeUiScript(()=>this.forceUpdate());
+		this.reportHeight();
+	}
+
+	componentDidUpdate(){
+		this.reportHeight();
 	}
 
 	componentWillUnmount(){
 		if(this._detachScript){ this._detachScript(); this._detachScript = null; }
+		this.captureInner(null);
 	}
+
+	// 整盘没缩放前的真实高:抬头与图例多折一行(英文)就比设计高高,页面按它定缩放,盘下那行图例才不会落到看不见的地方
+	captureInner = (node)=>{
+		if(this._innerSize){ this._innerSize.disconnect(); this._innerSize = null; }
+		this._inner = node;
+		if(node && typeof this.props.onNaturalHeight === 'function'){
+			this._innerSize = createDeferredResizeObserver(this.reportHeight);
+			if(this._innerSize){ this._innerSize.observe(node); }
+		}
+	};
+
+	reportHeight = ()=>{
+		if(this._inner && this._inner.offsetHeight > 0 && typeof this.props.onNaturalHeight === 'function'){ this.props.onNaturalHeight(this._inner.offsetHeight); }
+	};
 
 	shouldComponentUpdate(nextProps){
 		if(!chartSCUEnabled()){
@@ -541,7 +562,7 @@ class DunJiaBoard extends Component{
 		const boardWidth = (cellSize * 3) + (boardGap * 2);
 		const boardScale = this.props.boardScale;
 		const scaledWidth = Math.round(boardWidth * boardScale);
-		const scaledHeight = Math.round(DUNJIA_BOARD_BASE_HEIGHT * boardScale);
+		const scaledHeight = Math.round((this.props.boardHeight || DUNJIA_BOARD_BASE_HEIGHT) * boardScale);
 		const timeInfo = getBoardTimeInfo(pan);
 		const dateTitle = timeInfo.dateText;
 		const shiftTitle = pan && pan.shiftPalace > 0 ? `（顺转${pan.shiftPalace}宫）` : '';
@@ -593,7 +614,7 @@ class DunJiaBoard extends Component{
 				// 只在宽度说了算时标「scaled」:下限只会加宽,高度说了算时加宽盘也不长,标了会来回加宽撤回
 				{...{ [HTML_DESIGN_BOX_ATTR]: (boardScale < 0.98 && this.props.boardWidthBound) ? 'scaled' : 'fit' }}
 			>
-					<div style={{ width: boardWidth, transform: `scale(${boardScale})`, transformOrigin: 'top left' }}>
+					<div ref={this.captureInner} style={{ width: boardWidth, transform: `scale(${boardScale})`, transformOrigin: 'top left' }}>
 						<div
 							className="horosa-dunjia-board-summary"
 							style={{
@@ -674,11 +695,11 @@ class DunJiaBoard extends Component{
 							</div>
 							{pan.isJinhan && pan.jinhan ? (
 								<div style={{ marginTop: 6, fontSize: 16, lineHeight: '20px', fontWeight: 700, color: 'var(--horosa-text, #202020)' }}>
-									{pan.juText} 日干支:{pan.jinhan.dayGz} 喜神:{pan.jinhan.xiShen} 大吉方:{pan.jinhan.daJiFang || '—'}
+									{pan.juText} 日干支：{pan.jinhan.dayGz} 喜神：{pan.jinhan.xiShen} 大吉方：{pan.jinhan.daJiFang || '—'}
 								</div>
 							) : (
 								<div style={{ marginTop: 6, fontSize: 16, lineHeight: '20px', fontWeight: 700, color: 'var(--horosa-text, #202020)' }}>
-									{pan.juText} <span className='horosa-dunjia-hd-key'>值符:</span>{this.renderQimenHoverInline('star', pan.zhiFu, <span>{pan.zhiFu}</span>, 'qimen_hd_zhifu')} <span className='horosa-dunjia-hd-key'>值使:</span>{this.renderQimenHoverInline('door', pan.zhiShi, <span>{pan.zhiShi}</span>, 'qimen_hd_zhishi')}
+									{pan.juText} <span className='horosa-dunjia-hd-key'>值符：</span>{this.renderQimenHoverInline('star', pan.zhiFu, <span>{pan.zhiFu}</span>, 'qimen_hd_zhifu')} <span className='horosa-dunjia-hd-key'>值使：</span>{this.renderQimenHoverInline('door', pan.zhiShi, <span>{pan.zhiShi}</span>, 'qimen_hd_zhishi')}
 								</div>
 							)}
 							{pan.isJinhan && pan.jinhan ? (
@@ -716,6 +737,7 @@ class DunJiaBoard extends Component{
 									size="small"
 									active={!!pan.jianChu}
 									className="horosa-qimen-ring-toggle"
+									data-figure-omit="1"   // 开关不进报告里的盘图
 									title={pan.jianChu ? '收起盘外的十二建星外环' : '在盘外加一圈十二支与建星'}
 									onClick={this.props.onToggleJianChu}
 								>

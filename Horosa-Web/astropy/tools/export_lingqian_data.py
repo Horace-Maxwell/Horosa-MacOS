@@ -92,7 +92,7 @@ def split_grade(rest: str):
     return rest, ''
 
 
-HAN_LINE_RE = re.compile(r'[㐀-鿿豈-﫿\U00020000-\U0003134f]{4,9}')
+HAN_LINE_RE = re.compile(r'[㐀-鿿\uf900-\ufaff\U00020000-\U0003134f]{4,9}')
 
 
 def verse_lines(text: str):

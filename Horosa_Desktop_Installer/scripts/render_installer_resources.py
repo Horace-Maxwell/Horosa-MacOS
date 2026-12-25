@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """生成 macOS 安装器(.pkg)的多语言资源目录,交给 productbuild --resources。
 
-安装器按系统语言挑一套 .lproj:en / zh-Hans / zh-Hant(繁体含港澳台);系统是别的语言时用英文。每套含
+安装器按系统语言挑一套 .lproj:en / zh-Hans / zh-Hant(繁体含港澳台)/ ja;系统是别的语言时用英文。每套含
   Localizable.strings  安装器标题、「装不了」提示、「安装类型」一步的界面语言选项(Distribution 里按键查)
-  welcome.html         欢迎页:装的是什么、系统要求、装到哪、在哪一步选界面语言、只从官方渠道下载
-  license.html         许可页:《最终用户许可协议与服务条款》全文(docs/legal 单源;繁体由页面转换器生成后入库)
-  conclusion.html      结束页:怎么打开、界面语言、帮助与反馈、怎么卸载
+  welcome.html         欢迎页:装的是什么、安装器与软件各用哪种语言(四种语言各一行)、系统要求、装到哪、只从官方渠道下载
+  license.html         许可页:《最终用户许可协议与服务条款》全文(docs/legal 单源;繁体由页面转换器生成后入库;日文是参考译本)
+  conclusion.html      结束页:怎么打开、界面语言(四种语言各一行)、帮助与反馈、怎么卸载
 
-文案单源 installer-resources/installer_strings.json(三栏;繁体一栏由前端 jest 锁与页面转换器逐字一致)。
-应用名按语言取 release_config.json 的 appName / appNameHant / appNameEn。
+文案单源 installer-resources/installer_strings.json(四栏;繁体一栏由前端 jest 锁与页面转换器逐字一致)。
+应用名按语言取 release_config.json 的 appName / appNameHant / appNameEn / appNameJa。
 
 用法:
   python3 render_installer_resources.py --out DIR [--config release_config.json] [--version X.Y.Z]
@@ -35,8 +35,9 @@ LANGS = (
     ('en', 'en', 'appNameEn', os.path.join(REPO_ROOT, 'docs', 'legal', 'en', 'Terms-of-Service-and-EULA.md')),
     ('zh-Hans', 'hans', 'appName', os.path.join(REPO_ROOT, 'docs', 'legal', '最终用户许可协议与服务条款.md')),
     ('zh-Hant', 'hant', 'appNameHant', os.path.join(RES_DIR, 'license.zh-Hant.md')),
+    ('ja', 'ja', 'appNameJa', os.path.join(RES_DIR, 'license.ja.md')),
 )
-HTML_LANG = {'en': 'en', 'zh-Hans': 'zh-Hans', 'zh-Hant': 'zh-Hant'}
+HTML_LANG = {'en': 'en', 'zh-Hans': 'zh-Hans', 'zh-Hant': 'zh-Hant', 'ja': 'ja'}
 # Localizable.strings 的键 → 文案 id(Distribution 的 <title> 与 installation-check 脚本按这些键查)
 STRINGS_KEYS = (
     ('CHECK_ARCH_TITLE', 'check.arch.title'),
@@ -44,16 +45,16 @@ STRINGS_KEYS = (
     ('CHECK_OS_TITLE', 'check.os.title'),
     ('CHECK_OS_MESSAGE', 'check.os.message'),
 )
-PLACEHOLDERS = ('app', 'version', 'shared', 'releases', 'issues', 'finder', 'lang')
+PLACEHOLDERS = ('app', 'version', 'shared', 'releases', 'issues', 'finder', 'lang', 'step')
 # 「安装类型」一步的界面语言选项:Distribution 的 choice 按这些键取标题 / 说明。语言名用各自的本名(不翻译,
 # 与应用顶栏「设置」里的写法一致);INSTALLER_UI_LANGUAGE = 这套 .lproj 的目录名,新装时默认勾安装器此刻的语言。
-UI_LANGUAGE_CHOICES = (('CHOICE_UI_EN', 'English'), ('CHOICE_UI_HANS', '简体中文'), ('CHOICE_UI_HANT', '繁體中文'))
+UI_LANGUAGE_CHOICES = (('CHOICE_UI_EN', 'English'), ('CHOICE_UI_HANS', '简体中文'), ('CHOICE_UI_HANT', '繁體中文'), ('CHOICE_UI_JA', '日本語'))
 CHOICE_KEYS = tuple(k for k, _ in UI_LANGUAGE_CHOICES) + ('CHOICE_UI_KEEP',)
 
 CSS = """
 :root { color-scheme: light dark; }
 body { margin: 0; padding: 2px 4px 12px; background: transparent; color: #1d1d1f;
-       font: 13px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Helvetica Neue", sans-serif; }
+       font: 13px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Hiragino Sans", "Helvetica Neue", sans-serif; }
 h1 { font-size: 17px; font-weight: 600; margin: 0 0 10px; }
 h2 { font-size: 13px; font-weight: 600; margin: 16px 0 4px; }
 h3 { font-size: 12.5px; font-weight: 600; margin: 12px 0 2px; }
@@ -64,6 +65,7 @@ blockquote { margin: 0 0 10px; padding: 6px 10px; border: 1px solid rgba(0, 0, 0
 hr { border: 0; border-top: 1px solid rgba(0, 0, 0, 0.14); margin: 12px 0; }
 code, .path { font: 12px "SF Mono", Menlo, monospace; word-break: break-all; }
 .license { font-size: 12px; }
+.langs span { display: block; margin: 0 0 3px; }
 @media (prefers-color-scheme: dark) {
   body { color: #f2f2f7; }
   blockquote, hr { border-color: rgba(255, 255, 255, 0.2); }
@@ -181,6 +183,14 @@ def strings_file(pairs):
     return ''.join(f'"{k}" = "{q(v)}";\n' for k, v in pairs)
 
 
+def four_lines(table, config, lang_dir, sid, values):
+    """一条文案四种语言各一行,这一页自己的语言排最前。步骤名用这一页的写法 —— 读者在屏幕上看到的就是它。"""
+    rows = sorted(LANGS, key=lambda x: x[0] != lang_dir)
+    return '<p class="langs">' + ''.join(
+        f'<span lang="{HTML_LANG[d]}">{esc(fill(table[sid][col], dict(values, app=config[name_key])))}</span>'
+        for d, col, name_key, _src in rows) + '</p>'
+
+
 def render(out_dir, config_path, version):
     table = load_json(STRINGS_PATH)
     config = load_json(config_path)
@@ -196,7 +206,8 @@ def render(out_dir, config_path, version):
             fail(f'release_config 缺 {name_key}(安装器 {lang_dir} 的应用名)')
         # finder = 访达 / 聚焦搜索里看到的名字(应用包名 = 简体 appName,不随安装器语言变)
         values = {'app': app, 'version': version, 'shared': shared, 'finder': config['appName'],
-                  'releases': f'{base_url}/releases', 'issues': f'{base_url}/issues', 'lang': '{lang}'}
+                  'releases': f'{base_url}/releases', 'issues': f'{base_url}/issues', 'lang': '{lang}',
+                  'step': table['step.type'][col]}
         t = {}
         for k in ids:
             text = table[k].get(col)
@@ -224,17 +235,17 @@ def render(out_dir, config_path, version):
         welcome = '\n'.join([
             f'<h1>{esc(t["welcome.heading"])}</h1>',
             f'<p>{esc(t["welcome.intro"])}</p>',
+            four_lines(table, config, lang_dir, 'welcome.lang', values),
             f'<h2>{esc(t["welcome.req.heading"])}</h2>',
             '<ul>' + ''.join(li(s) for s in ('welcome.req.chip', 'welcome.req.os', 'welcome.req.disk')) + '</ul>',
             f'<h2>{esc(t["welcome.what.heading"])}</h2>',
             '<ul>' + ''.join(li(s) for s in ('welcome.what.app', 'welcome.what.runtime', 'welcome.what.data')) + '</ul>',
-            f'<p>{esc(t["welcome.lang"])}</p>',
             f'<p>{esc(t["welcome.official"])}</p>',
         ])
         conclusion = '\n'.join([
             f'<h1>{esc(t["conclusion.heading"])}</h1>',
             f'<p>{esc(t["conclusion.open"])}</p>',
-            f'<p>{esc(t["conclusion.lang"])}</p>',
+            four_lines(table, config, lang_dir, 'conclusion.lang', values),
             f'<p>{esc(t["conclusion.help"])}</p>',
             f'<p>{esc(t["conclusion.uninstall"])}</p>',
         ])
@@ -249,7 +260,7 @@ def render(out_dir, config_path, version):
 
 
 def self_check(out_dir):
-    """渲染结果自检:三套齐、每套四件、键齐、无残留占位符、HTML 无原样 Markdown 记号。"""
+    """渲染结果自检:四套齐、每套四件、键齐、无残留占位符、HTML 无原样 Markdown 记号。"""
     problems = []
     for lang_dir, _col, _k, _src in LANGS:
         lproj = os.path.join(out_dir, f'{lang_dir}.lproj')
@@ -261,6 +272,8 @@ def self_check(out_dir):
             text = open(p, encoding='utf-8').read()
             if re.search(r'\{(%s)\}' % '|'.join(PLACEHOLDERS), text):
                 problems.append(f'{lang_dir}/{name}: 有没填的占位符')
+            if name in ('welcome.html', 'conclusion.html') and sorted(re.findall(r'<span lang="([^"]+)">[^<]', text)) != sorted(HTML_LANG.values()):
+                problems.append(f'{lang_dir}/{name}: 界面语言那一段没有四种语言各一行')
             if name.endswith('.html') and ('**' in text or re.search(r'^#{1,4} ', text, re.M)):
                 problems.append(f'{lang_dir}/{name}: Markdown 记号没转成 HTML')
             if name == 'Localizable.strings':
@@ -270,10 +283,13 @@ def self_check(out_dir):
                         problems.append(f'{lang_dir}: Localizable.strings 缺 {key}')
     zh = open(os.path.join(out_dir, 'zh-Hans.lproj', 'welcome.html'), encoding='utf-8').read()
     en = open(os.path.join(out_dir, 'en.lproj', 'welcome.html'), encoding='utf-8').read()
-    if re.search(r'[\u4e00-\u9fff]', re.sub(r'<title>.*?</title>', '', en)):
+    if re.search(r'[\u4e00-\u9fff]', re.sub(r'<title>.*?</title>|<p class="langs">.*?</p>', '', en)):
         problems.append('en 欢迎页里有中文')
     if not re.search(r'[\u4e00-\u9fff]', zh):
         problems.append('zh-Hans 欢迎页里没有中文')
+    ja = open(os.path.join(out_dir, 'ja.lproj', 'license.html'), encoding='utf-8').read()
+    if not re.search(r'[\u3041-\u3096]', ja):
+        problems.append('ja 许可页里没有日文')
     return problems
 
 
@@ -293,7 +309,7 @@ def main():
             for p in problems:
                 print(f'  ✗ {p}', file=sys.stderr)
             sys.exit(1)
-        print('installer resources ok: en / zh-Hans / zh-Hant × 欢迎页 / 许可页 / 结束页 / Localizable.strings')
+        print('installer resources ok: en / zh-Hans / zh-Hant / ja × 欢迎页 / 许可页 / 结束页 / Localizable.strings')
         return
     if not args.out:
         fail('需要 --out 或 --check')

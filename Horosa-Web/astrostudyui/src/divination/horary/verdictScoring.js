@@ -2,7 +2,7 @@
 // 裁决双轨:
 //   'legacy'(缺省)=四源证词+阈值3 三值 leaning——从 horaryEngine.buildVerdict 逐字节搬家,
 //     输出对象(positive/negative/posScore/negScore/leaning/summary)键序值全同=零回归;
-//   'v2'=证词池扩容(互容/接纳分层/拒绝/时主/恒星/映点/almuten/围攻荣耀/月亮径/自然徵象/
+//   'v2'=证词池扩容(互容/接纳分层/拒绝/时主/恒星/映点/almuten/围攻荣耀/月亮径/自然征象/
 //     宫内驻星/赤纬平行/feral/joy/hayyiz/regret 折减)+同源去重软封顶(择日 dedupedPenalty 范式)
 //     +confidence 0-100+五档 band+结构性护栏+三值单调投影。
 // 单显规则(UI/快照):一次只显一个权威结论(按 profile);两轨并示仅当一致(防 AI 吃矛盾证词)。
@@ -146,8 +146,8 @@ export function collectTestimoniesV2(ctx){
 		}
 	}
 	// ⑥ 时主一致(正面根基)
-	if(hourAgreement && hourAgreement.agree){ push(positive, '时主与徵象相合（根基佐证）', 1, 'hour'); }
-	// ⑦ 恒星(王者合徵象 +1;凶性恒星 −2)
+	if(hourAgreement && hourAgreement.agree){ push(positive, '时主与征象相合（根基佐证）', 1, 'hour'); }
+	// ⑦ 恒星(王者合征象 +1;凶性恒星 −2)
 	(fixedStars || []).forEach((s) => {
 		if(s.nature === 'boost' && s.royal){ push(positive, `${s.point} 会合王者恒星 ${s.star}`, 1, 'star', 'star_royal'); }
 		else if(s.nature === 'caution'){ push(negative, `${s.point} 会合凶性恒星 ${s.star}`, 2, 'star', 'star_bad'); }
@@ -173,13 +173,13 @@ export function collectTestimoniesV2(ctx){
 	// 全量进 UI 卡与快照段,只是不再二次入天平。
 	// ⑪ 月亮独立成事径(半个完成法)
 	if(moonPerfection && moonPerfection.perfects && !moonPerfection.destroyed && !(perf && perf.perfects)){
-		push(positive, `月亮径可成：${methodCn(moonPerfection.method)}（共同徵象星自行接通事项）`, 2, 'moon_path');
+		push(positive, `月亮径可成：${methodCn(moonPerfection.method)}（共同征象星自行接通事项）`, 2, 'moon_path');
 	}
-	// ⑫ 自然徵象星状态
+	// ⑫ 自然征象星状态
 	if(sigs && sigs.natural && conds[sigs.natural]){
 		const sc = conds[sigs.natural].score || 0;
-		if(sc > 0){ push(positive, `自然徵象星 ${cn(sigs.natural)} 有力（+${sc}）`, 0.5, 'natural'); }
-		else if(sc < 0){ push(negative, `自然徵象星 ${cn(sigs.natural)} 受损（${sc}）`, 0.5, 'natural'); }
+		if(sc > 0){ push(positive, `自然征象星 ${cn(sigs.natural)} 有力（+${sc}）`, 0.5, 'natural'); }
+		else if(sc < 0){ push(negative, `自然征象星 ${cn(sigs.natural)} 受损（${sc}）`, 0.5, 'natural'); }
 	}
 	// ⑬ 宫内驻星(低权:吉星护持/凶星盘踞)
 	(sigs && sigs.coSignificators || []).forEach((k) => {

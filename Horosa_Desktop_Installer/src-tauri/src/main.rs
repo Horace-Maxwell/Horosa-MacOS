@@ -22,8 +22,8 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{
-    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Position, RunEvent, Runtime, Size,
-    State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    AppHandle, LogicalPosition, LogicalSize, Manager, Position, RunEvent, Runtime, Size, State,
+    WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 use tiny_http::{Header, Method, Response, Server, StatusCode};
 use walkdir::WalkDir;
@@ -48,6 +48,7 @@ mod diagnostics;
 mod edition;
 mod ledger;
 mod notify;
+mod report_pdf;
 mod runtime_archive;
 mod runtime_components;
 mod runtime_health;
@@ -81,6 +82,7 @@ use diagnostics::*;
 use edition::*;
 use ledger::*;
 use notify::*;
+use report_pdf::*;
 use runtime_archive::*;
 use runtime_components::*;
 use runtime_health::*;
@@ -208,6 +210,7 @@ fn main() {
             pick_ai_analysis_files_command,
             pick_ai_analysis_folder_command,
             save_ai_analysis_file_command,
+            render_report_pdf_command,
             open_ai_analysis_backup_command,
             update_check_silent,
             app_version_local_command,
@@ -614,7 +617,7 @@ pub(crate) fn request_update_check(app: &AppHandle) {
                     &app_handle,
                     &serde_json::json!({
                         "phase": "error",
-                        "message": format!("检查更新失败:{err}"),
+                        "message": format!("检查更新失败：{err}"),
                     })
                     .to_string(),
                 );

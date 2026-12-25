@@ -3,11 +3,11 @@
 
 用系统 installer 命令按不同系统语言读出选项状态(-showChoicesXML),再模拟点选
 (-showChoicesAfterApplyingChangesXML),断言:
-  · 新装:默认勾安装器此刻的语言(英 / 简 / 繁,港台归繁,其他语言归英文),「保持现在的设置」不出现;
+  · 新装:默认勾安装器此刻的语言(英 / 简 / 繁 / 日,港台归繁,其他语言归英文),「保持现在的设置」不出现;
   · 装过本应用(目标盘有 App,或当前账户的应用数据 / 网页数据目录在):多出「保持现在的设置」且默认勾它;
   · 任何时候只勾一项:一开始勾着的默认项是灰的(不能取消),点另一项就换过去,
     把点过的那项再取消则回到默认项(安装器不重算用户刚点的那项自身,所以它点过后不变灰);
-  · 选项标题按安装器语言出,语言名用本名(English / 简体中文 / 繁體中文);
+  · 选项标题按安装器语言出,语言名用本名(English / 简体中文 / 繁體中文 / 日本語);
   · 选了某种语言,装的就是对应的那个小包。
 「装过」= /Applications/<应用名>.app 在,或 $HOME/Library/Application Support/<bundle id>、$HOME/Library/WebKit/<bundle id>
 在 —— 本脚本按本机实况(及传给 installer 命令的 HOME)判定期望。
@@ -21,24 +21,27 @@ import subprocess
 import sys
 import tempfile
 
-CHOICES = ('horosa.ui.keep', 'horosa.ui.en', 'horosa.ui.zh-Hans', 'horosa.ui.zh-Hant')
+CHOICES = ('horosa.ui.keep', 'horosa.ui.en', 'horosa.ui.zh-Hans', 'horosa.ui.zh-Hant', 'horosa.ui.ja')
 PICKS = CHOICES[1:]
 # 系统语言 → 新装时应默认勾的那项
 DEFAULTS = (
     ('en', 'horosa.ui.en'), ('zh-Hans', 'horosa.ui.zh-Hans'), ('zh-Hant', 'horosa.ui.zh-Hant'),
     ('zh-HK', 'horosa.ui.zh-Hant'), ('zh-TW', 'horosa.ui.zh-Hant'), ('fr', 'horosa.ui.en'),
-    ('ja', 'horosa.ui.en'), ('de, zh-Hans', 'horosa.ui.zh-Hans'),
+    ('ja', 'horosa.ui.ja'), ('ja-JP', 'horosa.ui.ja'), ('de, zh-Hans', 'horosa.ui.zh-Hans'),
 )
 TITLES = {
     'en': {'horosa.ui.en': 'App language: English', 'horosa.ui.zh-Hans': 'App language: 简体中文',
-           'horosa.ui.zh-Hant': 'App language: 繁體中文', 'horosa.ui.keep': 'App language: keep current setting'},
-    'zh-Hans': {'horosa.ui.en': '应用界面语言:English', 'horosa.ui.zh-Hans': '应用界面语言:简体中文',
-                'horosa.ui.zh-Hant': '应用界面语言:繁體中文', 'horosa.ui.keep': '应用界面语言:保持现在的设置'},
-    'zh-Hant': {'horosa.ui.en': '應用界面語言:English', 'horosa.ui.zh-Hans': '應用界面語言:简体中文',
-                'horosa.ui.zh-Hant': '應用界面語言:繁體中文', 'horosa.ui.keep': '應用界面語言:保持現在的設置'},
+           'horosa.ui.zh-Hant': 'App language: 繁體中文', 'horosa.ui.ja': 'App language: 日本語', 'horosa.ui.keep': 'App language: keep current setting'},
+    'zh-Hans': {'horosa.ui.en': '应用界面语言：English', 'horosa.ui.zh-Hans': '应用界面语言：简体中文',
+                'horosa.ui.zh-Hant': '应用界面语言：繁體中文', 'horosa.ui.ja': '应用界面语言：日本語', 'horosa.ui.keep': '应用界面语言：保持现在的设置'},
+    'zh-Hant': {'horosa.ui.en': '應用介面語言：English', 'horosa.ui.zh-Hans': '應用介面語言：简体中文',
+                'horosa.ui.zh-Hant': '應用介面語言：繁體中文', 'horosa.ui.ja': '應用介面語言：日本語', 'horosa.ui.keep': '應用介面語言：保持現在的設定'},
+    'ja': {'horosa.ui.en': 'アプリの表示言語：English', 'horosa.ui.zh-Hans': 'アプリの表示言語：简体中文',
+           'horosa.ui.zh-Hant': 'アプリの表示言語：繁體中文', 'horosa.ui.ja': 'アプリの表示言語：日本語',
+           'horosa.ui.keep': 'アプリの表示言語：現在の設定のまま'},
 }
 PKG_OF = {'horosa.ui.en': 'ui-language-en.pkg', 'horosa.ui.zh-Hans': 'ui-language-zh-Hans.pkg',
-          'horosa.ui.zh-Hant': 'ui-language-zh-Hant.pkg'}
+          'horosa.ui.zh-Hant': 'ui-language-zh-Hant.pkg', 'horosa.ui.ja': 'ui-language-ja.pkg'}
 
 
 def flatten(items, out):
@@ -114,11 +117,11 @@ def main():
         expect(all(st[c]['enabled'] for c in CHOICES if c != default), f'({langs}) 没勾的选项有变灰的')
         expect(st['horosa.ui.keep']['visible'] == installed,
                f'({langs}) 「保持现在的设置」{"该出现却没出现" if installed else "新装时不该出现"}')
-        expect(all(st[c]['visible'] for c in PICKS), f'({langs}) 三种语言选项有没显示的')
+        expect(all(st[c]['visible'] for c in PICKS), f'({langs}) 语言选项有没显示的')
         for c, pkg in PKG_OF.items():
             expect(st[c]['pkgs'] == [pkg], f'({langs}) {c} 装的包是 {st[c]["pkgs"]},应为 {pkg}')
         expect(st['horosa.ui.keep']['pkgs'] == [], f'({langs}) 「保持现在的设置」不该装任何包')
-        lang_dir = 'zh-Hant' if want.endswith('zh-Hant') else ('zh-Hans' if want.endswith('zh-Hans') else 'en')
+        lang_dir = want[len('horosa.ui.'):]
         for c, title in TITLES[lang_dir].items():
             expect(st[c]['title'] == title, f'({langs}) {c} 标题是「{st[c]["title"]}」,应为「{title}」')
 
@@ -129,6 +132,9 @@ def main():
         [('horosa.ui.zh-Hant', 1)],
         [('horosa.ui.zh-Hans', 1), ('horosa.ui.zh-Hant', 1)],
         [('horosa.ui.zh-Hans', 1), ('horosa.ui.en', 1)],
+        [('horosa.ui.ja', 1)],
+        [('horosa.ui.ja', 1), ('horosa.ui.zh-Hant', 1)],
+        [('horosa.ui.ja', 1), ('horosa.ui.ja', 0)],
         [('horosa.ui.zh-Hant', 1), ('horosa.ui.zh-Hant', 0)],
         [('horosa.ui.zh-Hans', 1), ('horosa.ui.zh-Hant', 1), ('horosa.ui.zh-Hant', 0)],
     ]
@@ -145,7 +151,7 @@ def main():
             print('  ✗ ' + p, file=sys.stderr)
         return 1
     print(f'installer language choices ok ({"装过本应用:默认保持" if installed else "新装:默认随安装器语言"};'
-          f'只勾一项 / 点选换项 / 取消回默认 / 标题三语 / 各装各的小包)')
+          f'只勾一项 / 点选换项 / 取消回默认 / 标题四语 / 各装各的小包)')
     return 0
 
 

@@ -9,6 +9,8 @@ import styles from '../../css/styles.less';
 import { XQButton as Button, XQInputNumber as InputNumber, XQSelect as Select, XQTable as Table, XQCheckbox, XQPopover } from '../xq-ui';
 import { PD_SCHOOL_PRESET_OPTIONS, PD_SCHOOL_PRESET_CUSTOM } from './pdSchoolPresets';
 import PdExtensionPanel from './PdExtensionPanel';
+import PdTriggerChecks from './PdTriggerChecks';
+import { PD_FIELD_HELP, PD_TYPE_OPTIONS } from './pdMethodConfig';
 import { getLayoutViewportHeight, getLayoutViewportWidth } from '../../utils/shellZoom';   // 版面尺寸一律读布局域(壳缩放下 documentElement.client* 恒为物理域)
 import { SUPPORTED_PD_PROJECTIONS, SUPPORTED_PD_FRAMES, SUPPORTED_PD_FRAMEWORKS, PD_FRAME_LABELS, SUPPORTED_PD_TIME_KEYS, PD_TIME_KEY_LABELS, normalizePdType as normalizePdTypeValue, pickPdExtraSettings, pdExtraSettingsKey, pdProjectionChoiceOptions, pdProjectionChoiceValue, pdDisplayMethod } from '../../utils/primaryDirectionSync';
 import { civilWallMsOfStr, civilDateStrOfMs, yearMonthKey } from '../../utils/dateStrSafe';
@@ -18,7 +20,7 @@ import { settingsStateMethods } from './primaryDirection/settingsState';
 import { lensMethods } from './primaryDirection/lens';
 import { filterMethods } from './primaryDirection/filters';
 import { rowTextMethods } from './primaryDirection/rowText';
-import { subscribeUiScript } from '../../utils/uiEnglish';
+import { isUiLongLabels, subscribeUiScript } from '../../utils/uiEnglish';
 export { pdPromFilterMatch, directionRowAspectHand } from './primaryDirection/rowLabels';
 
 const Option = Select.Option;
@@ -102,8 +104,7 @@ class AstroPrimaryDirection extends Component{
 		this.handlePdTypeChange = this.handlePdTypeChange.bind(this);
 		this.handlePdDirectChange = this.handlePdDirectChange.bind(this);
 		this.handlePdConverseChange = this.handlePdConverseChange.bind(this);
-		this.handlePdAntisciaChange = this.handlePdAntisciaChange.bind(this);
-		this.handlePdTermsChange = this.handlePdTermsChange.bind(this);
+		this.handlePdTriggerChange = this.handlePdTriggerChange.bind(this);
 		// 扩展面板的应星 / 迫星勾选以方法引用传给 PdExtensionPanel,不绑定则回调里 this 为空、一勾选就崩
 		this.handlePdSignificatorsChange = this.handlePdSignificatorsChange.bind(this);
 		this.handlePdPromissorTypesChange = this.handlePdPromissorTypesChange.bind(this);
@@ -414,8 +415,9 @@ class AstroPrimaryDirection extends Component{
 			title: '应星',
 			dataIndex: 'Significator',
 			key: 'Significator',
-			// 实测最长 94px(D(9th; 5R10R)),多数行只是一个 glyph;下限由表头「应星」+ 筛选漏斗定。
+			// 实测最长 94px(D(9th; 5R10R)),多数行只是一个 glyph;下限由表头「应星」+ 筛选漏斗定(日文「シグニフィケーター」长得多)。
 			width: 104,
+			...(isUiLongLabels() ? { width: 148 } : null),
 			render: (text, record)=>{
 				return this.convertText(text);
 			},
@@ -423,7 +425,7 @@ class AstroPrimaryDirection extends Component{
 		},{
 			// 引擎出的应期日期是 **UTC 墙钟**(signasctime 以 Datetime.fromJD(jd, 0) 取);
 			// 列头此前不注,东八区用户临近午夜的应期会与本地日期差一天。引擎受金标约束不动,只补标注。
-			title: <span title='应期日期为世界时(UTC)墙钟;本地时区换算后可能相差一天'>日期(UTC)</span>,
+			title: <span title='应期日期为世界时(UTC)墙钟；本地时区换算后可能相差一天'>日期(UTC)</span>,
 			dataIndex: 'Date',
 			key: 'Date',
 			// 实测「2026-08-14 14:01:34」= 146px,+ 筛选图标与内边距;nowrap 兜底不折行。
@@ -482,7 +484,7 @@ class AstroPrimaryDirection extends Component{
 					{/* 正名:旧「方位法」在占星语境常被读成宫制,而它其实只决定弧;
 					    宫制另有其维 → 两个标签各自点名作用域(完整解释走 title,不占横向空间)。 */}
 					<span style={groupStyle}>
-						<span style={labelStyle} title='决定主限弧:表格 Arc 与应期日期随它变;盘面宫头不受影响。受几何口径影响的方法各列「（改进）/（经典）」两项'>弧算法</span>
+						<span style={labelStyle} title={PD_FIELD_HELP.projection}>弧算法</span>
 						{/* 值为「弧算法|口径」(受影响的方法)或弧算法本身(其余) */}
 						<Select
 							size='small'
@@ -497,7 +499,7 @@ class AstroPrimaryDirection extends Component{
 						</Select>
 					</span>
 					<span style={groupStyle}>
-						<span style={labelStyle} title='决定盘面与天球的宫头位置;In Zodiaco / Field Plane 下主限弧与应期日期不随它变。In Mundo 选 Ptolemy 弧算法时,它同时决定世俗位置按哪一法分(Alcabitius / Porphyry / Meridian / Equal 等),弧随之变'>盘面宫制</span>
+						<span style={labelStyle} title={PD_FIELD_HELP.frame}>盘面宫制</span>
 						<Select
 							size='small'
 							style={{ width: compactControls ? 104 : 118, flex: '0 0 auto' }}
@@ -545,9 +547,9 @@ class AstroPrimaryDirection extends Component{
 							onChange={this.handlePdTypeChange}
 							dropdownMatchSelectWidth={false}
 						>
-							<Option value={0}>In Zodiaco</Option>
-							<Option value={1}>In Mundo</Option>
-							<Option value={4}>Field Plane</Option>
+							{PD_TYPE_OPTIONS.map((o)=>(
+								<Option key={o.value} value={o.value}>{o.label}</Option>
+							))}
 						</Select>
 					</span>
 					{/* 顺 / 逆 在这里是主限的顺推 / 逆推(direct / converse),不是行星顺行 / 逆行:单独分区 */}
@@ -557,12 +559,12 @@ class AstroPrimaryDirection extends Component{
 							style={{ ...checkboxStyle, ...(this.pdInertReason('pdDirect') ? { opacity: 0.5 } : null) }}
 							checked={this.getSelectedPdDirect() === 1}
 							onChange={this.handlePdDirectChange}
-						><span title={this.pdInertReason('pdDirect') ? `当前不起作用:${this.pdInertReason('pdDirect')}` : ''}>顺</span></XQCheckbox>
+						><span title={this.pdInertReason('pdDirect') ? `当前不起作用：${this.pdInertReason('pdDirect')}` : ''}>顺</span></XQCheckbox>
 						<XQCheckbox
 							style={{ ...checkboxStyle, ...(this.pdInertReason('pdConverse') ? { opacity: 0.5 } : null) }}
 							checked={this.getSelectedPdConverse() === 1}
 							onChange={this.handlePdConverseChange}
-						><span title={this.pdInertReason('pdConverse') ? `当前不起作用:${this.pdInertReason('pdConverse')}` : ''}>逆</span></XQCheckbox>
+						><span title={this.pdInertReason('pdConverse') ? `当前不起作用：${this.pdInertReason('pdConverse')}` : ''}>逆</span></XQCheckbox>
 					</span>
 					<span style={groupStyle}>
 						<span style={labelStyle}>年数</span>
@@ -599,51 +601,14 @@ class AstroPrimaryDirection extends Component{
 							+ (this.getSelectedPdParallel() === 1 ? 1 : 0)
 							+ (this.getSelectedPdRaptParallel() === 1 ? 1 : 0)}
 						extraSection={(
-							<>
-								{/* 原工具栏「附加」四开关平移(用户点单):handlers/勾选态/禁用逻辑逐字保留,
-								    仅排布从工具栏横排改面板竖排(与左侧两组 Group 同款节奏)。 */}
-								<XQCheckbox
-									style={{ marginLeft: 0, ...(this.pdInertReason('pdAntiscia') ? { opacity: 0.5 } : null) }}
-									disabled={!!this.pdInertReason('pdAntiscia') && this.getSelectedPdAntiscia() !== 1}
-									checked={this.getSelectedPdAntiscia() === 1}
-									onChange={this.handlePdAntisciaChange}
-								><span title={this.pdInertReason('pdAntiscia') ? `当前不起作用:${this.pdInertReason('pdAntiscia')}` : ''}>映点</span></XQCheckbox>
-								<XQCheckbox
-									style={{ marginLeft: 0, ...(this.pdInertReason('pdTerms') ? { opacity: 0.5 } : null) }}
-									disabled={!!this.pdInertReason('pdTerms') && this.getSelectedPdTerms() !== 1}
-									checked={this.getSelectedPdTerms() === 1}
-									onChange={this.handlePdTermsChange}
-								><span title={this.pdInertReason('pdTerms') ? `当前不起作用:${this.pdInertReason('pdTerms')}` : ''}>界</span></XQCheckbox>
-								{this.getSelectedPdTerms() === 1 ? (
-									<Select
-										size='small'
-										style={{ width: 96 }}
-										value={this.getSelectedTermsVariant()}
-										onChange={(v)=>this.handleTermsVariantChange(v)}
-										dropdownMatchSelectWidth={false}
-									>
-										<Option value={0}>埃及界</Option>
-										<Option value={1}>托勒密界·校勘本</Option>
-										<Option value={2}>托勒密界·经典传本</Option>
-										<Option value={3}>迦勒底界</Option>
-										<Option value={4}>自定义</Option>
-									</Select>
-								) : null}
-								<XQCheckbox
-									style={{ marginLeft: 0, ...(this.pdInertReason('pdParallel') ? { opacity: 0.5 } : null) }}
-									disabled={!!this.pdInertReason('pdParallel') && this.getSelectedPdParallel() !== 1}
-									checked={this.getSelectedPdParallel() === 1}
-									onChange={(e)=>this.handlePdParallelChange(e)}
-								><span title={this.pdInertReason('pdParallel') ? `当前不起作用:${this.pdInertReason('pdParallel')}` : ''}>{this.getSelectedPdType() === 1 ? '世界平行' : '平行'}</span></XQCheckbox>
-								<XQCheckbox
-									style={{ marginLeft: 0 }}
-									checked={this.getSelectedPdRaptParallel() === 1}
-									disabled={this.getSelectedPdType() !== 1}
-									onChange={(e)=>this.handlePdRaptParallelChange(e)}
-								>
-									<span title={this.getSelectedPdType() !== 1 ? '急动平行是严格世界主限技法：先把「方向」切到 In Mundo' : ''}>急动</span>
-								</XQCheckbox>
-							</>
+							<PdTriggerChecks
+								values={{
+									pdtype: this.getSelectedPdType(), pdAntiscia: this.getSelectedPdAntiscia(), pdTerms: this.getSelectedPdTerms(),
+									termsVariant: this.getSelectedTermsVariant(), pdParallel: this.getSelectedPdParallel(), pdRaptParallel: this.getSelectedPdRaptParallel(),
+								}}
+								inertReason={(key)=>this.pdInertReason(key)}
+								onChange={this.handlePdTriggerChange}
+							/>
 						)}
 						buttonStyle={{ ...buttonStyle, minWidth: 56 }}
 					/>
@@ -728,11 +693,10 @@ class AstroPrimaryDirection extends Component{
 							<div style={{ padding: '30px 14px', textAlign: 'center', lineHeight: 1.9,
 								color: 'var(--horosa-text-soft, #8a8f99)', fontSize: 13 }}>
 								<div>{pds.length === 0 && needsPdRecompute ? '尚未按当前设置计算'
-									: (pds.length === 0 ? '此设置下,该年龄区间没有命中的定向'
-										: `已算出 ${pds.length} 条,但都被当前筛选隐藏了`)}</div>
-								<div style={{ fontSize: 12, opacity: 0.85 }}>{pds.length === 0 && needsPdRecompute ? '改完设置后,点工具栏右侧的「计算」出表'
-									: (pds.length === 0 ? '可加大年龄上限、在工具栏「扩展」里多勾几类应星 / 迫星,或换一种弧算法再试'
-										: '点表头「迫星」等列的筛选漏斗,放宽或重置筛选即可看到')}</div>
+									: (pds.length === 0 ? '此设置下，该年龄区间没有命中的定向'
+										: `已算出 ${pds.length} 条，但都被当前筛选隐藏了`)}</div>
+								{pds.length === 0 && needsPdRecompute ? null : <div style={{ fontSize: 12, opacity: 0.85 }}>{pds.length === 0 ? '可加大年龄上限、在工具栏「扩展」里多勾几类应星 / 迫星，或换一种弧算法再试'
+									: '点表头「迫星」等列的筛选漏斗，放宽或重置筛选即可看到'}</div>}
 							</div>
 						) }}
 						pagination={{

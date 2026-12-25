@@ -712,7 +712,7 @@ export default {
 				const returnTo = yield select((s)=>(s.astro ? s.astro.caseAddReturnTo : null));
 				if(returnTo === 'caselist'){ yield put({ type: 'astro/openDrawer', payload: { key: 'caselist' } }); }
 				else{ yield put({ type: 'astro/closeDrawer', payload: {} }); }
-				try{ if(recordStorePersisted('case')){ message.success(`已存为事盘${rec && rec.event ? `:「${rec.event}」` : ''}(底栏「当前这一课 ▾」或事盘列表里可回看)`); } }catch(e){ /* 无界面环境 */ }
+				try{ if(recordStorePersisted('case')){ message.success(`已存为事盘${rec && rec.event ? `：「${rec.event}」` : ''}(底栏「当前这一课 ▾」或事盘列表里可回看)`); } }catch(e){ /* 无界面环境 */ }
 			}catch(e){
 				Modal.error({
 					title: '事盘保存失败',

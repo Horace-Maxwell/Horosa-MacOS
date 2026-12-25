@@ -1,41 +1,49 @@
-// 灵签 · 三栏主组件(左栏 求签 / 显示 / 问事 · 中栏 签筒与签题 · 右栏 解签 / 分类 / 典故 / 出处)。
+// 灵签 · 三栏主组件(左栏 签谱 / 求签 / 显示 · 中栏 问事与签筒 → 签纸与解说 · 右栏 整本签谱 / 存过的签 / 出处)。
+// 翻看签谱里别的签只换中栏显示(browseNo),求得的那支(no)与它的快照、存档都不动。
 // 🔴 宿主范式 = CnYiBuMain 每个子页只渲染一次 → 自出三栏(照同页邻居 LingQiMain)。
 // 🔴 签是【冻结值】:摇出 / 查出即冻结(签谱 + 签号 + 求签经过),改时地 / 显示只刷渲染,绝不重求;存档原样回放。
 // 🔴 签文照原书字形保真;「文字」档只换屏上字形(典籍页同一套转换,字数不变),存档与发给 AI 的仍是原文;
 //    签文容器挂 horosa-script-keep,界面简繁 / 英文切换不改签文。
+import { answerNothing } from '../../utils/moduleSnapshotRefresh';
 import React, { Component, createRef } from 'react';
 import { wrapperPropsEqual } from '../../utils/chartUpdateGuard';
-import { XQSideSection, XQSegmented, XQInput as Input, XQInputNumber as InputNumber, XQButton as Button, XQSwitch as Switch, XQSelect as Select, XQCheckbox } from '../xq-ui';
-import { Tabs, Tag } from 'antd';
+import { XQSideSection, XQSegmented, XQInput as Input, XQInputNumber as InputNumber, XQButton as Button, XQCheckbox } from '../xq-ui';
+import { renderWholeTabBar } from '../xq-ui/wholeTabs';
+import { Tabs } from 'antd';
+import { LotTube, JiaoPair } from './LotArt';
+import '../common/castStart.less';
+import { LotIndex, SavedLots } from './LotBook';
+import { userNameClass } from '../../utils/uiEnglish';
 import { rareSafeText } from '../../utils/rareChars';
 import { loadDianjiScriptView, DIANJI_SCRIPT_VIEWS } from '../../utils/dianjiScriptView';
 import { drawLingqian, resolveLingqianSeed, JIAO_MODES, JIAO_FACES } from './core/lingqianCast';
 import {
 	buildLingqianSnapshotText, findLingqianSet, findLingqianSign, lingqianOrdinal, lingqianSetLabel,
-	lingqianCategory, lingqianHighlightRanges, lingqianNoteText,
+	lingqianCategory, lingqianHighlightRanges, lingqianNoteText, lingqianEditionText,
 	LINGQIAN_SET_META, LINGQIAN_SET_KEYS, DEFAULT_LINGQIAN_SET, LINGQIAN_JIE_META, DEFAULT_LINGQIAN_VISIBLE,
 	LINGQIAN_CATEGORY_OPTIONS, LINGQIAN_FENLEI_LABEL, LINGQIAN_VISIBLE_LABELS,
 } from './lingqianSnapshot';
 import { saveModuleAISnapshot, clearModuleAISnapshot } from '../../utils/moduleAiSnapshot';
-import { SCRIPT_KEEP_CLASS } from '../../utils/scriptMode';
+import { SCRIPT_KEEP_CLASS, SCRIPT_APPLIED_EVENT, currentScriptMode } from '../../utils/scriptMode';
 import { openKentangCaseDrawer, getKentangSavedCasePayload } from '../../utils/kentangCaseSave';
 import { definePageSettings } from '../../utils/pageSettingsStore';
 import SpaceTimePanel, { buildDateTimeFromFields } from '../comp/SpaceTimePanel';
 import { sideSectionIcon } from '../../constants/sideSectionIcons';
-import { ownedBoxSizeRef, narrowBoardVars } from '../../utils/boxSizeVars';
 import {
 	subscribeRemoteNongli, timePatchFromDateTime, geoPatchFromRec, snapshotMetaFromFields, buildQiKeTimeLines,
 } from '../../utils/divinationTimeDraft';
 
 const TabPane = Tabs.TabPane;
-const Option = Select.Option;
-// 摇签动画时长(与样式里 horosa-lingqian-shake 的 0.9s 同值;到点才撤 is-shaking)
-const SHAKE_MS = 900;
-// 签筒里画几支签(只是画面)
-const TUBE_STICKS = 9;
+// 摇签动画时长(与样式里 horosa-lot-shake 的 1.1s 同值;到点才翻出签纸)
+const SHAKE_MS = 1100;
 
 // 排盘设置跨会话保留(全站单源件)。签谱 / 确认方式 / 种子来源 / 文字 / 问类 / 显示项是口径;
 // 签号、手动种子、所问是每一签的输入,不进。「手动」种子来源不进候选(与灵棋、塔罗同口径)。
+// 签文字形没选过时跟界面走:繁体界面看繁体,日文界面看原书字,其余看简体
+function displayOfInterface(){
+	const m = currentScriptMode();
+	return m === 'hant' ? 'hant' : (m === 'ja' ? 'orig' : 'hans');
+}
 export const LINGQIAN_PAGE_SETTINGS = definePageSettings('horosa.lingqian.settings.v1', {
 	set: { label: '签谱', def: DEFAULT_LINGQIAN_SET, oneOf: LINGQIAN_SET_KEYS.slice() },
 	jiao: { label: '掷筊确认', def: 'one', oneOf: JIAO_MODES.map((m)=>m.value) },
@@ -43,7 +51,7 @@ export const LINGQIAN_PAGE_SETTINGS = definePageSettings('horosa.lingqian.settin
 	display: { label: '文字', def: 'hans', oneOf: DIANJI_SCRIPT_VIEWS.map((v)=>v.value) },
 	category: { label: '问类', def: 'general', oneOf: LINGQIAN_CATEGORY_OPTIONS.map((o)=>o.value) },
 	visible: { label: '显示项', type: 'map', keys: Object.keys(DEFAULT_LINGQIAN_VISIBLE).reduce((acc, k)=>{ acc[k] = { def: DEFAULT_LINGQIAN_VISIBLE[k] }; return acc; }, {}) },
-});
+}, { effectiveDefaults: ()=>({ display: displayOfInterface() }) });
 
 class LingQianMain extends Component {
 	shouldComponentUpdate(nextProps, nextState){
@@ -57,10 +65,11 @@ class LingQianMain extends Component {
 		this.state = {
 			set: DEFAULT_LINGQIAN_SET, jiao: 'one', seedMode: 'random', display: 'hans', category: 'general',
 			...stored,
+			display: LINGQIAN_PAGE_SETTINGS.loadSaved().display || displayOfInterface(),
 			visible: { ...DEFAULT_LINGQIAN_VISIBLE, ...(stored.visible || {}) },
 			no: null, rounds: [], origin: null,   // origin: 'cast' 摇出 / 'manual' 手动查签 / 'case' 载自事盘
 			castJiao: null,   // 这一签求得时的掷筊确认方式(随签冻结;之后改左栏档位只管下一次求签)
-			shaking: false, manualPick: false, pickNo: 1,
+			shaking: false, manualPick: false, pickNo: 1, browseNo: null,
 			manualSeed: null, lastSeed: '',
 			question: '', conv: null,
 			localFields: null,   // [自由起盘] 时间地点草稿(null = 跟主命盘;只作占时记录,恒不参与求签)
@@ -80,11 +89,17 @@ class LingQianMain extends Component {
 		});
 		if(typeof window !== 'undefined'){
 			this._onSnapRefresh = (evt)=>{
-				if(!evt || !evt.detail || evt.detail.module !== 'lingqian' || !this.state.no){ return; }
+				if(!evt || !evt.detail || evt.detail.module !== 'lingqian'){ return; }
+				if(!this.state.no){ answerNothing(evt); return; }
 				const t = this.buildSnapshot();
 				if(t){ saveModuleAISnapshot('lingqian', t); evt.detail.snapshotText = t; }
 			};
 			window.addEventListener('horosa:refresh-module-snapshot', this._onSnapRefresh);
+			this._onScriptApplied = ()=>{
+				const display = LINGQIAN_PAGE_SETTINGS.loadSaved().display || displayOfInterface();
+				if(display !== this.state.display){ this.setState({ display }); this.loadConv(display); }
+			};
+			window.addEventListener(SCRIPT_APPLIED_EVENT, this._onScriptApplied);
 		}
 		this.loadConv(this.state.display);
 		this.restoreFromCurrentCase(true);
@@ -94,6 +109,7 @@ class LingQianMain extends Component {
 		if(this._unsubNongli){ this._unsubNongli(); }
 		if(typeof window !== 'undefined' && this._onSnapRefresh){
 			window.removeEventListener('horosa:refresh-module-snapshot', this._onSnapRefresh);
+			window.removeEventListener(SCRIPT_APPLIED_EVENT, this._onScriptApplied);
 		}
 		if(this.shakeTimer !== null){ clearTimeout(this.shakeTimer); this.shakeTimer = null; }
 	}
@@ -125,14 +141,15 @@ class LingQianMain extends Component {
 		LINGQIAN_PAGE_SETTINGS.saveMapEntry('visible', k, on);
 	}
 	// 换签谱:已求得的签属于原签谱,换谱即清空(签号在另一套里是另一支签),AI 快照槽一并清掉;
-	// 手动查签开着时按框里的签号在新签谱里重查
+	// 按签号查出来的那支,照同一个签号在新签谱里重查
 	changeSet(key){
 		LINGQIAN_PAGE_SETTINGS.save({ set: key });
 		const set = findLingqianSet(key);
 		const pickNo = Math.min(this.state.pickNo || 1, set ? set.count : 1);
 		clearModuleAISnapshot('lingqian');
-		this.setState({ set: key, no: null, rounds: [], origin: null, castJiao: null, lastSeed: '', pickNo }, ()=>{
-			if(this.state.manualPick){ this.pick(pickNo); }
+		const again = this.state.manualPick && this.state.origin === 'manual';
+		this.setState({ set: key, no: null, rounds: [], origin: null, castJiao: null, lastSeed: '', pickNo, browseNo: null }, ()=>{
+			if(again){ this.pick(pickNo); }
 		});
 	}
 
@@ -152,14 +169,14 @@ class LingQianMain extends Component {
 	// ── 求签(两入口:摇签 doCast / 手动查签 pick;皆冻结) ──
 	currentSet(){ return findLingqianSet(this.state.set); }
 	doCast(){
-		if(this.state.shaking || this.state.manualPick){ return; }
+		if(this.state.shaking){ return; }
 		const set = this.currentSet();
 		if(!set){ return; }
 		const seed = resolveLingqianSeed(this.state.seedMode, this.state.manualSeed, this.activeFields());
 		const r = drawLingqian(seed, { count: set.count, jiao: this.state.jiao });
 		const reduce = (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 		if(this.shakeTimer !== null){ clearTimeout(this.shakeTimer); }
-		this.setState({ no: r.no, rounds: r.rounds, origin: 'cast', castJiao: this.state.jiao, lastSeed: `${seed}`, shaking: !reduce }, ()=>{
+		this.setState({ no: r.no, rounds: r.rounds, origin: 'cast', castJiao: this.state.jiao, lastSeed: `${seed}`, shaking: !reduce, manualPick: false, browseNo: null }, ()=>{
 			this.saveSnap();
 			if(reduce){ return; }
 			this.shakeTimer = setTimeout(()=>{ this.shakeTimer = null; this.setState({ shaking: false }); }, SHAKE_MS);
@@ -172,16 +189,19 @@ class LingQianMain extends Component {
 		let v = Math.floor(Number(n));
 		if(!set || !Number.isFinite(v)){ return; }
 		v = Math.max(1, Math.min(set.count, v));
-		this.setState({ pickNo: v, no: v, rounds: [], origin: 'manual', castJiao: null, lastSeed: '' }, ()=>this.saveSnap());
+		this.setState({ pickNo: v, no: v, rounds: [], origin: 'manual', castJiao: null, lastSeed: '', browseNo: null }, ()=>this.saveSnap());
 	}
-	// 开手动查签:已有一支签就把签号框对到它、不顶掉;还没求签才按框里的签号查
+	// 「在庙里求过了」:只是把签号框亮出来,写了号才查;已有一支签就把签号框对到它、不顶掉
 	toggleManualPick(on){
-		if(on && this.state.no){
-			this.setState({ manualPick: true, pickNo: this.state.no });
-			return;
-		}
-		this.setState({ manualPick: !!on }, ()=>{ if(on){ this.pick(this.state.pickNo || 1); } });
+		this.setState(on && this.state.no ? { manualPick: true, pickNo: this.state.no } : { manualPick: !!on });
 	}
+	// 再问一件事:回到问事那一屏(上一支没存就没了;存过的在右栏找得回来)
+	askAgain(){
+		if(this.shakeTimer !== null){ clearTimeout(this.shakeTimer); this.shakeTimer = null; }
+		clearModuleAISnapshot('lingqian');
+		this.setState({ no: null, rounds: [], origin: null, castJiao: null, lastSeed: '', shaking: false, manualPick: false, browseNo: null, question: '' });
+	}
+	openSaved(rec){ if(this.props.dispatch && rec){ this.props.dispatch({ type: 'user/applyCase', payload: rec }); } }
 	clickReproduce(){
 		if(!this.state.lastSeed){ return; }
 		this.setState({ seedMode: 'manual', manualSeed: this.state.lastSeed });
@@ -212,7 +232,7 @@ class LingQianMain extends Component {
 		this.lastRestoredCaseId = saved.caseVersion;
 		this.setState({
 			set: p.set, no: p.no, rounds: Array.isArray(p.rounds) ? p.rounds : [],
-			origin: o.manualPick ? 'manual' : 'case', shaking: false, manualPick: false, pickNo: p.no,
+			origin: o.manualPick ? 'manual' : 'case', shaking: false, manualPick: false, pickNo: p.no, browseNo: null,
 			lastSeed: o.seed !== undefined && o.seed !== null ? `${o.seed}` : '',
 			jiao: o.jiao || this.state.jiao,
 			castJiao: o.jiao || null,
@@ -257,7 +277,7 @@ class LingQianMain extends Component {
 	getQuickDockConfig(){
 		return {
 			hasResult: !!this.state.no,
-			primary: { key: 'cast', label: '求签', onClick: ()=>this.doCast() },
+			primary: { key: 'cast', label: this.state.no ? '再求一签' : '摇签', onClick: ()=>this.doCast() },
 			save: ()=>this.clickSaveCase(),
 		};
 	}
@@ -300,53 +320,41 @@ class LingQianMain extends Component {
 	renderControls(){
 		const s = this.state;
 		const fields = this.activeFields();
-		const set = this.currentSet();
 		return (
 			<>
-			<XQSideSection iconName={sideSectionIcon('time')} title="时间与地点" collapsible={false}>
-				<SpaceTimePanel
-					fields={fields}
-					value={buildDateTimeFromFields(fields)}
-					onTimeChange={this.onTimeChanged}
-					onGeoChange={this.changeGeo}
-				/>
+			<XQSideSection iconName={sideSectionIcon('list')} title="签谱" storageKey="lingqian.book" className="horosa-side-input-section">
+				<ul className="xq-pick" role="radiogroup" aria-label="签谱">
+					{LINGQIAN_SET_KEYS.map((k)=>{
+						const one = findLingqianSet(k);
+						return (
+							<li key={k} role="none"><button type="button" role="radio" aria-checked={s.set === k} title={LINGQIAN_SET_META[k] ? LINGQIAN_SET_META[k].note : ''} onClick={()=>{ if(s.set !== k){ this.changeSet(k); } }}>
+								<span>{lingqianSetLabel(k)}</span><span>{one ? `共 ${one.count} 签` : ''}</span>
+							</button></li>
+						);
+					})}
+				</ul>
 			</XQSideSection>
 			<XQSideSection iconName={sideSectionIcon('target')} title="求签" storageKey="lingqian.cast" className="horosa-side-input-section">
 				<div className="horosa-xlr-controls horosa-cnx-controls">
-					{this.field('签谱', (
-						<Select size="small" style={{ width: '100%' }} dropdownMatchSelectWidth={false} value={s.set}
-							onChange={(v)=>this.changeSet(v)}>
-							{LINGQIAN_SET_KEYS.map((k)=><Option key={k} value={k} title={LINGQIAN_SET_META[k] ? LINGQIAN_SET_META[k].note : ''}>{lingqianSetLabel(k)}</Option>)}
-						</Select>
-					), set ? `共 ${set.count} 签` : null)}
 					{this.field('掷筊确认', (
-						<XQSegmented value={s.jiao} disabled={s.manualPick}
+						<XQSegmented value={s.jiao}
 							onChange={(e)=>this.setPersisted('jiao', e.target.value)}
 							options={JIAO_MODES.map((m)=>({ value: m.value, label: m.label }))} />
-					), s.jiao === 'none' ? '落出哪支就是哪支' : '不得圣筊则签放回重求')}
+					))}
 					{this.field('种子来源', (
-						<XQSegmented value={s.seedMode} disabled={s.manualPick}
+						<XQSegmented value={s.seedMode}
 							onChange={(e)=>this.setPersisted('seedMode', e.target.value)}
 							options={[{ value: 'random', label: '随机' }, { value: 'time_seed', label: '时间' }, { value: 'manual', label: '手动' }]} />
-					), s.seedMode === 'time_seed' ? '同一分钟同种子,可复现' : null)}
-					{s.seedMode === 'manual' && !s.manualPick ? this.field('手动种子',
+					), s.seedMode === 'time_seed' ? '同一分钟同种子，可复现' : null)}
+					{s.seedMode === 'manual' ? this.field('手动种子',
 						<Input size="small" style={{ width: '100%' }} value={s.manualSeed === undefined || s.manualSeed === null ? '' : `${s.manualSeed}`}
 							onChange={(e)=>this.setState({ manualSeed: e.target.value })} placeholder="任意数字或文字" />) : null}
-					<div className="horosa-lingqian-actions">
-						<Button type="primary" size="small" className="horosa-lingqian-cast-btn" block
-							disabled={s.manualPick || s.shaking} onClick={this.doCast}>求 签</Button>
-						<div className="horosa-lingqian-actions-row">
-							<Button size="small" disabled={!s.lastSeed} onClick={()=>this.clickReproduce()}>锁定复现</Button>
-							<Button size="small" disabled={!s.no} onClick={()=>this.clickSaveCase()}>保存</Button>
+					{s.lastSeed ? (
+						<div className="horosa-lingqian-seed-hint">
+							<i>种子</i><code title={s.lastSeed}>{s.lastSeed}</code>
+							{s.seedMode === 'manual' ? null : <button type="button" className="xq-hall-link" onClick={()=>this.clickReproduce()}>锁定复现</button>}
 						</div>
-					</div>
-					{s.lastSeed ? <div className="horosa-lingqian-seed-hint"><i>种子</i><code>{s.lastSeed}</code></div> : null}
-					{this.field('手动查签', <Switch size="small" checked={s.manualPick} onChange={(v)=>this.toggleManualPick(v)} />,
-						s.manualPick ? '在庙里已求得签,按签号查签文' : null, true)}
-					{s.manualPick ? this.field('签号', (
-						<InputNumber size="small" min={1} max={set ? set.count : 1} style={{ width: '100%' }}
-							value={s.pickNo} onChange={(v)=>this.pick(v)} />
-					), set ? `1–${set.count}` : null) : null}
+					) : null}
 				</div>
 			</XQSideSection>
 			<XQSideSection iconName={sideSectionIcon('display')} title="显示" storageKey="lingqian.display" className="horosa-side-input-section">
@@ -355,171 +363,175 @@ class LingQianMain extends Component {
 						<XQSegmented value={s.display}
 							onChange={(e)=>this.setPersisted('display', e.target.value)}
 							options={DIANJI_SCRIPT_VIEWS.map((v)=>({ value: v.value, label: v.label }))} />
-					), s.display === 'orig' ? '照原书字形' : null)}
-					<div className="horosa-guazhan-set-group">
-						<div className="horosa-guazhan-set-subhead">显示项</div>
-						<div className="horosa-lingqian-vis-grid">
-							{Object.keys(LINGQIAN_VISIBLE_LABELS).map((k)=>(
-								<XQCheckbox key={k} checked={s.visible[k] !== false} onChange={(e)=>this.setVisible(k, e.target.checked)}>{LINGQIAN_VISIBLE_LABELS[k]}</XQCheckbox>
-							))}
-						</div>
+					))}
+					<div className="xq-check-grid">
+						{Object.keys(LINGQIAN_VISIBLE_LABELS).map((k)=>(
+							<XQCheckbox key={k} checked={s.visible[k] !== false} onChange={(e)=>this.setVisible(k, e.target.checked)}>{LINGQIAN_VISIBLE_LABELS[k]}</XQCheckbox>
+						))}
 					</div>
 				</div>
 			</XQSideSection>
-			<XQSideSection iconName={sideSectionIcon('input')} title="问事" storageKey="lingqian.ask" className="horosa-side-input-section">
-				<div className="horosa-xlr-controls horosa-cnx-controls">
-					{this.field('所问之事', <Input size="small" placeholder="所占何事(入快照)" value={s.question}
-						onChange={(e)=>this.setState({ question: e.target.value })}
-						onBlur={()=>{ if(this.state.no){ this.saveSnap(); } }} />)}
-					{this.field('问类', (
-						<Select size="small" style={{ width: '100%' }} dropdownMatchSelectWidth={false} value={s.category}
-							onChange={(v)=>this.setPersisted('category', v, true)}>
-							{LINGQIAN_CATEGORY_OPTIONS.map((o)=><Option key={o.value} value={o.value}>{o.label}</Option>)}
-						</Select>
-					), s.category !== 'general' ? '签文中相关词句将高亮' : null)}
-				</div>
+			<XQSideSection iconName={sideSectionIcon('time')} title="时间与地点" storageKey="lingqian.time">
+				<SpaceTimePanel
+					fields={fields}
+					value={buildDateTimeFromFields(fields)}
+					onTimeChange={this.onTimeChanged}
+					onGeoChange={this.changeGeo}
+				/>
 			</XQSideSection>
 			</>
 		);
 	}
 
-	/** 中栏:签筒 + 签题 */
-	renderTube(){
+	/** 中栏之一:还没有签 —— 写下所问、选问类、摇签(或按庙里求得的签号查) */
+	renderAsk(){
 		const s = this.state;
-		const sticks = [];
-		for(let i = 0; i < TUBE_STICKS; i++){ sticks.push(<span key={i} className="horosa-lingqian-tube-stick" style={{ '--i': i }} />); }
+		const set = this.currentSet();
 		return (
-			<div className={`horosa-lingqian-tube${s.shaking ? ' is-shaking' : ''}`} aria-hidden="true">
-				<div className="horosa-lingqian-tube-sticks">{sticks}</div>
-				<div className="horosa-lingqian-tube-body"><span>签</span></div>
+			<div className="xq-hall-inner horosa-lot-ask">
+				<LotTube shaking={s.shaking} />
+				<h2 className="horosa-cast-title is-center">{set ? lingqianSetLabel(set.key) : '灵签'}</h2>
+				<input type="text" className="xq-hall-ask" value={s.question} maxLength={120} disabled={s.shaking} aria-label="所问之事"
+					placeholder="写下想问的事，不写也可以"
+					onChange={(e)=>this.setState({ question: e.target.value })}
+					onKeyDown={(e)=>{ if(e.key !== 'Enter' || (e.nativeEvent && e.nativeEvent.isComposing)){ return; } if(s.manualPick){ this.pick(s.pickNo); }else{ this.doCast(); } }} />
+				<div className="xq-hall-choices" role="radiogroup" aria-label="问类">
+					{LINGQIAN_CATEGORY_OPTIONS.map((o)=>(
+						<button key={o.value} type="button" role="radio" className="xq-hall-choice" aria-checked={s.category === o.value} onClick={()=>this.setPersisted('category', o.value, true)}>{o.label}</button>
+					))}
+				</div>
+				{s.manualPick ? (
+					<>
+						<div className="horosa-lot-number">
+							<InputNumber min={1} max={set ? set.count : 1} value={s.pickNo} aria-label="签号" onChange={(v)=>this.setState({ pickNo: v })} onPressEnter={()=>this.pick(this.state.pickNo)} />
+							<span>{set ? `共 ${set.count} 签` : ''}</span>
+						</div>
+						<Button type="primary" className="xq-hall-act" disabled={!s.pickNo} onClick={()=>this.pick(s.pickNo)}>看签文</Button>
+						<div className="xq-hall-links"><button type="button" className="xq-hall-link" onClick={()=>this.toggleManualPick(false)}>还是自己摇一支</button></div>
+					</>
+				) : (
+					<>
+						<Button type="primary" className="xq-hall-act" disabled={s.shaking} title={s.jiao === 'none' ? undefined : '落出一支后掷筊请示，没得圣筊就放回去重摇'} onClick={this.doCast}>{s.shaking ? '正在摇签' : '摇签'}</Button>
+						<div className="xq-hall-links"><button type="button" className="xq-hall-link" disabled={s.shaking} onClick={()=>this.toggleManualPick(true)}>在庙里已经求到签了，按签号看</button></div>
+					</>
+				)}
 			</div>
 		);
 	}
-	renderJiao(){
+
+	// 掷筊经过:每一掷一对筊杯;不止一轮的说明放回重摇了几次
+	renderRite(){
 		const s = this.state;
-		const last = s.rounds.length ? s.rounds[s.rounds.length - 1] : null;
-		if(!last || !last.throws.length){ return null; }
+		if(s.browseNo || s.origin === 'manual' || !s.rounds.length){ return null; }
+		const last = s.rounds[s.rounds.length - 1];
 		return (
-			<div className="horosa-lingqian-jiao">
-				{last.throws.map((f, i)=>(
-					<span key={i} className={`horosa-lingqian-jiao-pill is-${f}`} title={JIAO_FACES[f] ? JIAO_FACES[f].tip : ''}>{JIAO_FACES[f] ? JIAO_FACES[f].label : f}</span>
-				))}
+			<div className="horosa-lot-rite">
+				{last.throws.length ? (
+					<div className="horosa-lot-jiao-row">
+						{last.throws.map((f, i)=>(
+							<span key={i} title={JIAO_FACES[f] ? JIAO_FACES[f].tip : ''}><JiaoPair face={f} /><em>{JIAO_FACES[f] ? JIAO_FACES[f].label : f}</em></span>
+						))}
+					</div>
+				) : null}
+				{s.rounds.length > 1 ? <p>{`第 ${s.rounds.length} 轮才算数：前 ${s.rounds.length - 1} 轮未得圣筊，签放回重求`}</p> : null}
+			</div>
+		);
+	}
+
+	/** 中栏之二:签纸与解说 */
+	renderLot(sign){
+		const s = this.state;
+		const set = this.currentSet();
+		const browsing = !!s.browseNo;
+		const cat = lingqianCategory(s.category);
+		const jie = LINGQIAN_JIE_META.filter((m)=>sign[m.key] && s.visible[m.key] !== false);
+		const fenleiKeys = sign.fenlei && s.visible.fenlei !== false ? Object.keys(sign.fenlei) : [];
+		const asked = fenleiKeys.filter((k)=>cat.fenlei.indexOf(k) >= 0);
+		const gushi = s.visible.gushi === false ? '' : sign.gushi;
+		const nothing = !jie.length && !fenleiKeys.length && !gushi;
+		return (
+			<div className="xq-hall-inner horosa-lot">
+				{s.question && !browsing ? <p className="xq-hall-lead"><span>所问：</span><span className={userNameClass(s.question) || undefined}>{s.question}</span></p> : null}
+				<h2 className="xq-hall-title horosa-lot-title"><span>{lingqianOrdinal(sign.no)}</span>{sign.grade ? <span className="horosa-lot-grade" data-horosa-i18n="lqgrade cnyibu">{this.shown(sign.grade)}</span> : null}</h2>
+				<div key={`${set.key}-${sign.no}`} data-horosa-export-root="lingqian" className={`horosa-lot-slip ${SCRIPT_KEEP_CLASS}`}>
+					<span className="horosa-lot-slip-book">{rareSafeText(this.shown(set.book))}</span>
+					<div className="horosa-lot-verse">
+						{sign.verse.length ? sign.verse.map((v, i)=><p key={i}>{this.rich(v, `v${i}`)}</p>) : <p className="is-missing">{this.shown('本签原书无签诗')}</p>}
+					</div>
+					{sign.story ? <span className="horosa-lot-slip-story">{rareSafeText(this.shown(sign.story))}</span> : null}
+					{sign.stems ? <span className="horosa-lot-slip-stems">{this.shown(sign.stems)}</span> : null}
+				</div>
+				{this.renderRite()}
+				{browsing ? (
+					<div className="xq-hall-links">
+						{s.no ? <button type="button" className="xq-hall-link" onClick={()=>this.setState({ browseNo: null })}>回到求得的那一支</button> : null}
+						<button type="button" className="xq-hall-link" onClick={()=>this.pick(s.browseNo)}>这就是我求到的签</button>
+						{s.no ? null : <button type="button" className="xq-hall-link" onClick={()=>this.setState({ browseNo: null })}>合上签谱</button>}
+					</div>
+				) : (
+					<>
+					<Button type="primary" className="xq-hall-act" onClick={this.doCast}>再求一签</Button>
+					<div className="xq-hall-links">
+						<button type="button" className="xq-hall-link" onClick={()=>this.clickSaveCase()}>存下这支签</button>
+						<button type="button" className="xq-hall-link" onClick={()=>this.askAgain()}>再问一件事</button>
+					</div>
+					</>
+				)}
+				<div className="xq-reading">
+					{fenleiKeys.length ? (
+						<section>
+							<h3>分类断</h3>
+							<dl className="horosa-lot-fenlei">
+								{asked.concat(fenleiKeys.filter((k)=>asked.indexOf(k) < 0)).map((k)=>(
+									<div key={k} className={asked.indexOf(k) >= 0 ? 'is-asked' : undefined}>
+										<dt>{LINGQIAN_FENLEI_LABEL[k] || k}</dt>
+										<dd className={SCRIPT_KEEP_CLASS}>{rareSafeText(this.shown(sign.fenlei[k]))}</dd>
+									</div>
+								))}
+							</dl>
+						</section>
+					) : null}
+					{jie.map((m)=>(
+						<section key={m.key}><h3>{m.label}</h3><div className={SCRIPT_KEEP_CLASS}>{this.paragraphs(sign[m.key], m.key)}</div></section>
+					))}
+					{gushi ? <section><h3>典故</h3><div className={SCRIPT_KEEP_CLASS}>{this.paragraphs(gushi, 'gushi')}</div></section> : null}
+					{nothing ? <section><p className="xq-reading-quiet">{set.fields.length ? '没有可列的解说' : '原书只有签诗'}</p></section> : null}
+				</div>
 			</div>
 		);
 	}
 	renderCenter(){
 		const s = this.state;
-		const set = this.currentSet();
-		const sign = this.currentSign();
-		return (
-			<div className="horosa-lingqian-board" ref={ownedBoxSizeRef(this, 'board', narrowBoardVars)}>
-				<div className="horosa-cnx-board-header">
-					<div>
-						<div className="horosa-cnx-board-title">灵签 · {lingqianSetLabel(s.set)}</div>
-						<div className="horosa-cnx-board-kicker">{set ? `${LINGQIAN_SET_META[set.key] ? LINGQIAN_SET_META[set.key].note : set.book}` : ''}</div>
-					</div>
-					{sign ? <span className="horosa-cnx-board-badge">{lingqianOrdinal(sign.no)}</span>
-						: <span className="horosa-cnx-board-badge is-idle">未求签</span>}
-				</div>
-				<div className="horosa-lingqian-stage">
-					{this.renderTube()}
-					{sign ? (
-						<div className="horosa-lingqian-stick-drawn">
-							<span>{lingqianOrdinal(sign.no)}</span>
-						</div>
-					) : null}
-				</div>
-				{sign ? (
-					<div className="horosa-lingqian-result-band">
-						<div className="horosa-lingqian-result-main">
-							<span className="horosa-lingqian-result-ordinal">{lingqianOrdinal(sign.no)}</span>
-							{sign.grade ? <span className="horosa-lingqian-result-grade">{this.shown(sign.grade)}</span> : null}
-							{sign.stems ? <span className={`horosa-lingqian-result-stems ${SCRIPT_KEEP_CLASS}`}>{this.shown(sign.stems)}</span> : null}
-						</div>
-						{sign.story ? <div className={`horosa-lingqian-result-story ${SCRIPT_KEEP_CLASS}`}>{rareSafeText(this.shown(sign.story))}</div> : null}
-						<div className={`horosa-lingqian-verse ${SCRIPT_KEEP_CLASS}`}>
-							{sign.verse.length ? sign.verse.map((v, i)=><div key={i}>{this.rich(v, `v${i}`)}</div>) : <div className="horosa-lingqian-missing">本签原书无签诗</div>}
-						</div>
-						<div className="horosa-lingqian-result-sub">
-							{this.renderJiao()}
-							{s.origin === 'case' ? <Tag className="horosa-lingqian-origin-tag">载自事盘</Tag> : null}
-							{s.origin === 'manual' ? <Tag className="horosa-lingqian-origin-tag">手动查签</Tag> : null}
-						</div>
-						{s.origin === 'cast' && s.rounds.length > 1 ? <div className="horosa-lingqian-rounds">{`第 ${s.rounds.length} 轮才算数:前 ${s.rounds.length - 1} 轮未得圣筊,签放回重求`}</div> : null}
-					</div>
-				) : (
-					<div className="horosa-lingqian-empty-hint">
-						{s.jiao !== 'none'
-							? '左栏「求签」摇出一支签,再掷筊请示 —— 不得圣筊就把签放回重求;已在庙里求得签的,开「手动查签」按签号查签文。'
-							: '左栏「求签」摇出一支签;已在庙里求得签的,开「手动查签」按签号查签文。'}
-					</div>
-				)}
-			</div>
-		);
+		const sign = s.browseNo ? findLingqianSign(s.set, s.browseNo) : this.currentSign();
+		return <div className="xq-hall horosa-lot-hall">{sign && !s.shaking ? this.renderLot(sign) : this.renderAsk()}</div>;
 	}
 
 	/** 右栏 */
 	renderAux(){
 		const s = this.state;
 		const set = this.currentSet();
-		const sign = this.currentSign();
-		const wait = (txt)=><div className="horosa-cnx-wait">{txt}</div>;
-		const card = (title, body, extra, key, plain)=>(
-			<div className="horosa-cnx-vcard horosa-lingqian-vcard" key={key || (typeof title === 'string' ? title : 'card')}>
-				<div className="horosa-cnx-vcard-top">
-					<span className="horosa-cnx-vcard-name">{title}</span>
-					{extra || null}
-				</div>
-				<div className={plain ? 'horosa-cnx-body' : `horosa-cnx-body ${SCRIPT_KEEP_CLASS}`}>{body}</div>
-			</div>
-		);
-		const cat = lingqianCategory(s.category);
-		const jieCards = sign ? LINGQIAN_JIE_META.filter((m)=>sign[m.key] && s.visible[m.key] !== false) : [];
-		const fenleiKeys = sign && sign.fenlei ? Object.keys(sign.fenlei) : [];
-		const askedFenlei = fenleiKeys.filter((k)=>cat.fenlei.indexOf(k) >= 0);
+		const sign = s.browseNo ? findLingqianSign(s.set, s.browseNo) : this.currentSign();
+		if(!set){ return null; }
 		return (
-			<Tabs size="small" className="horosa-xlr-aux horosa-cnx-aux horosa-lingqian-aux">
-				<TabPane tab="解签" key="jie">
-					{!sign ? wait('求签后显示签诗的各家解说。') : <>
-						{jieCards.map((m)=>card(m.label, this.paragraphs(sign[m.key], m.key), null, m.key))}
-						{!jieCards.length ? <div className="horosa-cnx-note">{set && set.fields.length ? '解签各段已在左栏关闭,或本签原书缺。' : '本签谱原书只有签诗,没有解签文字。'}</div> : null}
-					</>}
+			<Tabs renderTabBar={renderWholeTabBar} size="small" className="horosa-xlr-aux horosa-cnx-aux horosa-lingqian-aux">
+				<TabPane tab="整本签谱" key="book">
+					<LotIndex key={set.key} set={set} current={sign && !s.shaking ? sign.no : null} shown={(t)=>this.shown(t)} onPick={(n)=>this.setState({ browseNo: n === s.no ? null : n })} />
 				</TabPane>
-				<TabPane tab="分类" key="fenlei">
-					{!sign ? wait('求签后按所问之类显示分类断。') : (s.visible.fenlei === false
-						? <div className="horosa-cnx-note">分类断显示已在左栏关闭。</div>
-						: (!fenleiKeys.length ? <div className="horosa-cnx-note">本签没有分类断。</div> : (
-							<div className="horosa-lingqian-fenlei">
-								{askedFenlei.concat(fenleiKeys.filter((k)=>askedFenlei.indexOf(k) < 0)).map((k)=>(
-									<div key={k} className={`horosa-lingqian-fenlei-row${askedFenlei.indexOf(k) >= 0 ? ' is-asked' : ''}`}>
-										<b>{LINGQIAN_FENLEI_LABEL[k] || k}</b>
-										<span className={SCRIPT_KEEP_CLASS}>{rareSafeText(this.shown(sign.fenlei[k]))}</span>
-									</div>
-								))}
-							</div>
-						)))}
-				</TabPane>
-				<TabPane tab="典故" key="gushi">
-					{!sign ? wait('求签后显示签题典故。') : (s.visible.gushi === false
-						? <div className="horosa-cnx-note">典故显示已在左栏关闭。</div>
-						: <>
-							{sign.story ? card('签题', <p>{rareSafeText(this.shown(sign.story))}</p>) : null}
-							{sign.gushi ? card('故事', this.paragraphs(sign.gushi, 'gushi')) : <div className="horosa-cnx-note">本签没有故事记载。</div>}
-						</>)}
-				</TabPane>
+				<TabPane tab="存过的签" key="saved"><SavedLots onOpen={(r)=>this.openSaved(r)} /></TabPane>
 				<TabPane tab="出处" key="source">
-					{set ? card(<span className={SCRIPT_KEEP_CLASS}>{set.book}</span>, (
-						<div className="horosa-lingqian-source">
-							<p className={SCRIPT_KEEP_CLASS}>{set.source.edition || ''}</p>
-							<p>许可:{set.source.license}</p>
-							{set.source.sourceUrl ? <p className="horosa-lingqian-url">{set.source.sourceUrl}</p> : null}
-						</div>
-					), <span className="horosa-cnx-vcard-meta">{`共 ${set.count} 签`}</span>, 'source', true) : null}
-					{sign && Array.isArray(sign.notes) && sign.notes.length ? card('校记', (
-						<div className="horosa-lingqian-notes">
-							{sign.notes.map((n, i)=><p key={i}>{rareSafeText(this.shown(lingqianNoteText(n.v)))}</p>)}
-						</div>
-					), <span className="horosa-cnx-vcard-meta">录本原样</span>) : null}
+					<div className="horosa-lingqian-source">
+						<h3 className={SCRIPT_KEEP_CLASS}>{set.book}</h3>
+						<p>{LINGQIAN_SET_META[set.key] ? LINGQIAN_SET_META[set.key].note : ''}</p>
+						<p className={SCRIPT_KEEP_CLASS}>{lingqianEditionText(set)}</p>
+						<p>许可：{set.source.license}</p>
+						{set.source.sourceUrl ? <p className="horosa-lingqian-url">{set.source.sourceUrl}</p> : null}
+						{sign && Array.isArray(sign.notes) && sign.notes.length ? (
+							<>
+								<h3>校记</h3>
+								{sign.notes.map((n, i)=><p key={i} className={SCRIPT_KEEP_CLASS}>{rareSafeText(this.shown(lingqianNoteText(n.v)))}</p>)}
+							</>
+						) : null}
+					</div>
 				</TabPane>
 			</Tabs>
 		);
@@ -539,7 +551,7 @@ class LingQianMain extends Component {
 							<div className="horosa-side-panel-heading">
 								<div>
 									<div className="horosa-side-panel-title">灵签设置</div>
-									<div className="horosa-side-panel-subtitle">签谱 · 掷筊 · 问类</div>
+									<div className="horosa-side-panel-subtitle">签谱 · 掷筊 · 显示</div>
 								</div>
 							</div>
 							{this.renderControls()}
@@ -550,8 +562,8 @@ class LingQianMain extends Component {
 						<div className="horosa-inspector-panel horosa-astro-content-panel horosa-huangji-info-panel">
 							<div className="horosa-side-panel-heading horosa-huangji-info-heading-main">
 								<div>
-									<div className="horosa-side-panel-title">签文</div>
-									<div className="horosa-side-panel-subtitle">解签 · 分类 · 典故 · 出处</div>
+									<div className="horosa-side-panel-title">签谱</div>
+									<div className="horosa-side-panel-subtitle">翻看 · 存过的 · 出处</div>
 								</div>
 							</div>
 							{this.renderAux()}

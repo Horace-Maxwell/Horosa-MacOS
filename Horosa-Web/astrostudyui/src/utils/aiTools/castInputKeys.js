@@ -112,20 +112,20 @@ export function castInputRejectMessage(technique, keys, opts){
 	const t = `${technique || ''}`;
 	const name = o.label && `${o.label}` !== t ? `${o.label}(${t})` : t;
 	const list = (Array.isArray(keys) ? keys : []).map((k)=>`${k}`);
-	const head = `「${name}」的 ${list.join('、')} 属起卦输入(决定卦象 / 课 / 兆 / 牌面本身),助手不能经参数写具体值`;
+	const head = `「${name}」的 ${list.join('、')} 属起卦输入(决定卦象 / 课 / 兆 / 牌面本身)，助手不能经参数写具体值`;
 	let way;
 	if(o.facet === 'page'){
-		way = ':这是该页下次起卦用的输入,请用户在技法页亲手选';
+		way = '：这是该页下次起卦用的输入，请用户在技法页亲手选';
 	}else if(castableByInput(t)){
-		way = ':已存事盘只按存档结果读,临时时间点只按时间起;用户已报出的起卦结果请用 cast_divination_case 建事盘,或请用户在技法页亲手起卦';
+		way = '：已存事盘只按存档结果读，临时时间点只按时间起；用户已报出的起卦结果请用 cast_divination_case 建事盘，或请用户在技法页亲手起卦';
 	}else if(CAST_INPUT_CHART_TECHNIQUES.indexOf(t) >= 0){
-		way = ':请用户在 AI 分析的挂载设置里亲手填,或在技法页亲手起卦';
+		way = '：请用户在 AI 分析的挂载设置里亲手填，或在技法页亲手起卦';
 	}else{
-		way = ':已存事盘只按存档结果读,临时时间点只按时间起;请用户在技法页亲手起课 / 报数,或在 AI 分析的挂载设置里亲手改';
+		way = '：已存事盘只按存档结果读，临时时间点只按时间起；请用户在技法页亲手起课 / 报数，或在 AI 分析的挂载设置里亲手改';
 	}
 	const backs = list.map((k)=>{ const n = castInputNeutralOf(t, k); return n.has ? `${k} 写 ${JSON.stringify(n.value)}` : ''; }).filter((x)=>x);
 	let back = '';
-	if(o.facet === 'mount'){ back = `;要回到自动:传 null 删掉同类默认里的这一项${backs.length ? `,或${backs.join('、')}` : ''}`; }
-	else if(backs.length){ back = `;要回到自动:${backs.join('、')}`; }
+	if(o.facet === 'mount'){ back = `；要回到自动：传 null 删掉同类默认里的这一项${backs.length ? `,或${backs.join('、')}` : ''}`; }
+	else if(backs.length){ back = `；要回到自动：${backs.join('、')}`; }
 	return `${head}${way}${back}`;
 }

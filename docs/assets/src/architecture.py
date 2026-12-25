@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""README 架构图(两张:运行时架构 / 从源码到更新)× 简繁英 × 明暗 —— 单一来源。
+"""README 架构图(两张:运行时架构 / 从源码到更新)× 简繁英日 × 明暗 —— 单一来源。
 
 按一套公开的技术图示规范画:单文件 HTML 内嵌 SVG,4px 网格,
 正交连线(转角 r=8),每张图不超过 9 个节点 / 12 条连线 / 2 处强调,先画连线再画节点,图例横排在底部。
-配色换成本目录 common.css 的金 / 黑(与横幅同一套),字体用系统字(README 里是图片,不加载网络字体)。
+配色与首页主图同一套(深蓝黑 / 米白 + 金),字体用系统字(README 里是图片,不加载网络字体)。
 
 用法:
   python3 architecture.py --html <目录>        只生成 HTML(生成前先跑本文件的 check_geometry:连线横平竖直、端点在框边且离角 ≥ 8px、不穿别的框、标签不压框且离线 6–10px、接点间距、网格、预算)
@@ -20,21 +20,22 @@ import tempfile
 W, H = 960, 600          # doc-inline 画幅;高度按内容收(fit),各图见 RUNTIME_H / PIPELINE_H
 RUNTIME_H, PIPELINE_H = 520, 556
 
-# ── 配色(取自 common.css 的金 / 黑;语义角色:纸 / 墨 / 次要 / 弱 / 强调) ──
+# ── 配色(与首页主图同一套:深蓝黑 / 米白 + 金;语义角色:纸 / 墨 / 次要 / 弱 / 强调) ──
 THEMES = {
     'light': dict(
-        paper='#faf6ee', card='#ffffff', ink='#15130f', ink_rgb=(21, 19, 15),
+        paper='#f7f5f0', card='#ffffff', ink='#15130f', ink_rgb=(21, 19, 15),
         muted='#5a5346', muted_rgb=(90, 83, 70), soft='#6b6352', accent='#82601f', accent_rgb=(130, 96, 31),
     ),
     'dark': dict(
-        paper='#15130f', card='#221e17', ink='#f4eee2', ink_rgb=(244, 238, 226),
-        muted='#cfc5b3', muted_rgb=(207, 197, 179), soft='#a89f8c', accent='#e8c486', accent_rgb=(232, 196, 134),
+        paper='#0b0e17', card='#151b2b', ink='#f5efe2', ink_rgb=(245, 239, 226),
+        muted='#c9c2b2', muted_rgb=(201, 194, 178), soft='#a59f90', accent='#e6bf7c', accent_rgb=(230, 191, 124),
     ),
 }
 
 SANS = "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Segoe UI', sans-serif"
 MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
 SERIF_ZH = "'Songti SC', STSong, 'Noto Serif SC', serif"
+SERIF_JA = "'Hiragino Mincho ProN', 'Yu Mincho', serif"
 SERIF_EN = "'New York', 'Iowan Old Style', Georgia, serif"
 
 
@@ -155,8 +156,7 @@ class Svg:
 
     def callout(self, x, y, lines):
         t = self.t
-        zh = self.lang in ('zh', 'hant')
-        fam, style = (SERIF_ZH, '') if zh else (SERIF_EN, ' font-style="italic"')
+        fam, style = {'en': (SERIF_EN, ' font-style="italic"'), 'ja': (SERIF_JA, '')}.get(self.lang, (SERIF_ZH, ''))
         for i, line in enumerate(lines):
             self.extra.append('<text x="%d" y="%d" fill="%s" font-size="14" font-family="%s"%s>%s</text>'
                               % (x, y + i * 22, t['muted'], fam, style, esc(line)))
@@ -188,7 +188,7 @@ class Svg:
                 out.append('<rect x="%d" y="%d" width="16" height="12" rx="2" fill="%s" stroke="%s" stroke-width="1"%s/>'
                            % (x, y, fill, stroke, dash))
                 x += 22
-            fs = 12 if self.lang in ('zh', 'hant') else 11
+            fs = 11 if self.lang == 'en' else 12
             out.append('<text x="%d" y="%d" fill="%s" font-size="%d" font-weight="500" font-family="%s">%s</text>'
                        % (x, y + 10, t['muted'], fs, SANS, esc(text)))
             x += text_w(text, fs, 0.56) + 24
@@ -355,6 +355,14 @@ RUNTIME = {
         legend=[('focal', 'Core'), ('backend', 'Local part'), ('store', 'Data'), ('external', 'External'), ('input', 'Caller'),
                 ('line-accent', 'Compute path'), ('line-call', 'Call'), ('line-async', 'Update')],
     ),
+    'ja': dict(
+        title='星闕 Horosa の実行構成', desc='ネイティブシェルが画面を動かし、画面は端末内の Java バックエンドと Python 計算エンジンで命式や盤を計算する。外部エージェントは MCP / REST で接続し、更新は GitHub Releases から部品単位で届く。',
+        zoneA='星闕アプリ', zoneB='端末内のサービス(同梱)',
+        agent='外部エージェント', gh='GitHub Releases', shell='ネイティブシェル', ui='画面', java='バックエンド', py='計算エンジン', data='同梱データ', ai='AI モデル API',
+        callout=['作盤も推運もこの Mac の中で計算。', 'オフラインで使えます。'],
+        legend=[('focal', '中核'), ('backend', '端末内の部品'), ('store', 'データ'), ('external', '外部サービス'), ('input', '呼び出し元'),
+                ('line-accent', '計算経路'), ('line-call', '呼び出し'), ('line-async', '更新')],
+    ),
 }
 
 
@@ -413,6 +421,14 @@ PIPELINE = {
         legend=[('focal', 'On your Mac'), ('input', 'Source'), ('gate', 'Gate'), ('backend', 'Release artifact'), ('external', 'Host'),
                 ('line-accent', 'Incremental update'), ('line-call', 'Build / upload')],
     ),
+    'ja': dict(
+        title='星闕 Horosa ソースから更新まで', desc='三つのソースがリリース検査を通り、署名・公証済みのインストーラと部品ごとの差分更新として GitHub Releases に公開される。アプリ内の更新は変わった部品だけを取得し、検証と待機を経て一括で入れ替える。',
+        zoneS='ソース', zoneR='リリース', zoneM='お使いの Mac',
+        fe='フロントエンド', be='バックエンド', py='計算エンジン', gate='リリース検査', pkg='インストーラ', comp='差分部品', gh='GitHub Releases', upd='アプリ内更新',
+        callout=['途中で失敗しても導入済みの版はそのまま。', '自動で全体更新に切り替わります。'],
+        legend=[('focal', '利用者側'), ('input', 'ソース'), ('gate', '検査'), ('backend', '成果物'), ('external', '公開先'),
+                ('line-accent', '差分更新'), ('line-call', 'ビルド / 公開')],
+    ),
 }
 
 
@@ -451,9 +467,11 @@ def draw_pipeline(theme, lang):
 def page(svg, title, lang='zh'):
     if lang == 'hant':   # 繁体版换繁体字形的字体(简体字体里的繁体字是简体字形)
         svg = svg.replace("'PingFang SC', 'Hiragino Sans GB'", "'PingFang TC', 'Hiragino Sans CNS'").replace("'Songti SC'", "'Songti TC'")
+    if lang == 'ja':
+        svg = svg.replace("'PingFang SC', 'Hiragino Sans GB'", "'Hiragino Sans', 'Hiragino Kaku Gothic ProN'")
     return ('<!DOCTYPE html><html lang="%s"><head><meta charset="UTF-8"><title>%s</title>'
             '<style>*{margin:0;padding:0}html,body{background:transparent}svg{display:block}</style></head>'
-            '<body>%s</body></html>' % ({'hant': 'zh-Hant', 'en': 'en'}.get(lang, 'zh-Hans'), esc(title), svg))
+            '<body>%s</body></html>' % ({'hant': 'zh-Hant', 'en': 'en', 'ja': 'ja'}.get(lang, 'zh-Hans'), esc(title), svg))
 
 
 DIAGRAMS = [('runtime', draw_runtime, RUNTIME, RUNTIME_H), ('pipeline', draw_pipeline, PIPELINE, PIPELINE_H)]
@@ -464,7 +482,7 @@ def write_html(out):
     out.mkdir(parents=True, exist_ok=True)
     files, errs = [], []
     for key, fn, spec, height in DIAGRAMS:
-        for lang in ('zh', 'hant', 'en'):
+        for lang in ('zh', 'hant', 'en', 'ja'):
             for theme in ('light', 'dark'):
                 obj, svg = fn(theme, lang)
                 errs += check_geometry(obj, '%s-%s-%s' % (key, lang, theme))

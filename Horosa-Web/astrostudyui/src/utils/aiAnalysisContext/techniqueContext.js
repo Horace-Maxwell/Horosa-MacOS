@@ -186,7 +186,7 @@ async function buildTechniqueContext(source, techniqueKey, baseSourceContext){
 			content: mContent,
 			available: !!mContent,
 			status: mContent ? 'ready' : 'missing',
-			meta: relMatch === false ? { ...relMeta, mismatch: 'relative-parties', hint: '合盘页当前所存合盘不含本命主,请在合盘页以本命主重新起盘' } : relMeta,
+			meta: relMatch === false ? { ...relMeta, mismatch: 'relative-parties', hint: '合盘页当前所存合盘不含本命主，请在合盘页以本命主重新起盘' } : relMeta,
 		};
 	}
 	// 命盘（chart）：payload 命中优先；否则查兼容缓存（A1 已过滤掉不匹配的盘）；

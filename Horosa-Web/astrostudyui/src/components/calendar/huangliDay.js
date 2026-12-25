@@ -62,6 +62,9 @@ function normalizeTimes(lunar) {
 // 全局 memo（buildHuangliDay 为纯函数·同日恒同结果）：网格逐格/吉日榜全年扫描/日子馆逐候选
 // 常对同一日反复调用，每次 2 次 getLunar（重）。memo 令跨模块复用，显著降本；返回值只读不改。
 const _dayMemo = new Map();
+// 清过几次:「某一年已经逐日算过」只在这个数没变时才算数(见 yearAuspicious.isYearScanReady)
+let _dayMemoClears = 0;
+export function huangliDayMemoClears() { return _dayMemoClears; }
 
 // 聚合一日全通书日课。hour 影响时辰高亮聚焦（默认午时 12 时，日级字段与 hour 无关）。
 export function buildHuangliDay(y, m, d, hour = 12) {
@@ -69,7 +72,7 @@ export function buildHuangliDay(y, m, d, hour = 12) {
 	const cached = _dayMemo.get(key);
 	if (cached) { return cached; }
 	const result = computeHuangliDay(y, m, d, hour);
-	if (_dayMemo.size > 6000) { _dayMemo.clear(); }   // 防无限增长（跨多年扫描）
+	if (_dayMemo.size > 6000) { _dayMemo.clear(); _dayMemoClears += 1; }   // 防无限增长（跨多年扫描）
 	_dayMemo.set(key, result);
 	return result;
 }
@@ -109,10 +112,10 @@ function computeHuangliDay(y, m, d, hour = 12) {
 	const xiuLuck = xiuJx === 'good' ? '吉' : (xiuJx === 'bad' ? '凶' : '平');
 	const xiuLuckTwoGrade = safe(()=> lunar.getXiuLuck(), '');   // 两分法:吉 / 凶
 	// 当日恰逢节气时取精确交节时刻（时分秒）：老黄历卡纯前端此前只取节气名、缺时刻（农历 tab 走后端已有）。
-	const jieqiName = safe(()=> lunar.getJieQi(), '');
-	const jieqiTime = jieqiName
-		? safe(()=> { const t = lunar.getJieQiTable()[jieqiName]; return t ? t.toYmdHms() : ''; }, '')
-		: '';
+	// 名与时刻取自同一个对象:按名字去查节气表,「冬至」查到的是上一年的那个(本年的在表里另有键名)。
+	const jieqiNow = safe(()=> lunar.getCurrentJieQi(), null);
+	const jieqiName = jieqiNow ? jieqiNow.getName() : '';
+	const jieqiTime = jieqiNow ? jieqiNow.getSolar().toYmdHms() : '';
 
 	return {
 		input: { y, m, d, hour },

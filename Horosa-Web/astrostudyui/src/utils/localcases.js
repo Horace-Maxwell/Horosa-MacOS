@@ -45,6 +45,8 @@ export const CASE_TYPE_OPTIONS = [
 	{ value: 'indiazeri', label: '印度择日', subTab: 'indiazeri', tab: 'zeri', module: 'indiazeri' },
 	// 姓名(命 · 其他 · 姓名页):测名、起名时存下的姓名与比名候选。没有起课时刻,载入只回到姓名页、不改左栏时间地点(见 CASE_TYPES_WITHOUT_CAST_TIME)
 	{ value: 'xingming', label: '姓名', subTab: 'xingming', tab: 'mingother', module: 'xingming' },
+	// 风水:一套房子(坐向、各法填过的、户型图与标记)。没有起课时刻,载入回到风水页还原那套房子
+	{ value: 'fengshui', label: '风水', subTab: null, tab: 'fengshui', module: 'fengshui' },
 ];
 
 // 不靠起课时刻的事盘类型(名单与判据在 caseCastTime.js;这里按别名规整后再判)
@@ -123,6 +125,8 @@ const CASE_TYPE_ALIASES = {
 	'测名': 'xingming',
 	'測名': 'xingming',
 	'起名': 'xingming',
+	'风水': 'fengshui',
+	'風水': 'fengshui',
 };
 
 function normalizeCaseType(type){
@@ -328,6 +332,10 @@ export function moveLocalCase(cid, dir){
 // 回收站(与命盘侧同款)。
 export function listLocalCasesTrash(){
 	return store.listTrash();
+}
+// 只读看一眼(不清理不写回;备份清单在内存模式下取回收站用)
+export function peekLocalCasesTrash(){
+	return store.peekTrash();
 }
 
 // 回收站现有(没过期的)条数与上限:批量删除确认框写明超出上限的几条转入删除日志

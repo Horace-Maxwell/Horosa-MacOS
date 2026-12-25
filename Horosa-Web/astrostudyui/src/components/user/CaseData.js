@@ -389,8 +389,8 @@ export default class CaseData extends Component{
 									style={{ width: '100%' }}
 								>
 									<Option value={-1}>未指定</Option>
-									<Option value={1}>男</Option>
-									<Option value={0}>女</Option>
+									<Option value={1}><span data-horosa-i18n="gender">男</span></Option>
+									<Option value={0}><span data-horosa-i18n="gender">女</span></Option>
 								</XQSelect>
 							</Col>
 						</Row>
@@ -423,8 +423,8 @@ export default class CaseData extends Component{
 						{/* 历史版本/断事日志入口(与命盘编辑页同款;仅编辑已存事盘时显示) */}
 						{flds.cid && flds.cid.value ? (
 							<>
-								<XQButton style={{ marginLeft: 8 }} onClick={()=>this.setState({ revisionsOpen: true })} title='查看该事盘历史版本(每次修改自动留存最近 10 版),可恢复为副本'>历史版本</XQButton>
-								<XQButton style={{ marginLeft: 8 }} onClick={()=>this.setState({ journalOpen: true })} title='断事日志:多条带时间戳的跟进记录,随记录导出/备份全链保留'>断事日志</XQButton>
+								<XQButton style={{ marginLeft: 8 }} onClick={()=>this.setState({ revisionsOpen: true })} title='查看该事盘历史版本(每次修改自动留存最近 10 版)，可恢复为副本'>历史版本</XQButton>
+								<XQButton style={{ marginLeft: 8 }} onClick={()=>this.setState({ journalOpen: true })} title='断事日志：多条带时间戳的跟进记录，随记录导出/备份全链保留'>断事日志</XQButton>
 							</>
 						) : null}
 					</Col>

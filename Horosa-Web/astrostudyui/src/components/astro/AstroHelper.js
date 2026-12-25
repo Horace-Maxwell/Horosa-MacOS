@@ -194,6 +194,15 @@ export function getObject(chartObj, objid){
 
 // 座内度分:黄经(可负,先补 360)→ [座内整度, 整分](均向下取整);非数 → [0, 0]。
 // 与上面的 splitDegree(把度数拆成度 / 分 / 秒)不是一回事。
+// 从宿头量起的度分:宿有宽过三十度的(井宿约三十三度),不按一座三十度折回
+export function suDegMin(degree){
+	const d = Number(degree);
+	if(!Number.isFinite(d)){ return [0, 0]; }
+	const all = (d < 0 ? d + 360 : d) % 360;   // 正数不先加再减一圈:会丢末位,分数少一分
+	const deg = Math.floor(all);
+	return [deg, Math.floor((all - deg) * 60)];
+}
+
 export function signDegMin(degree){
 	let d = Number(degree);
 	if(Number.isNaN(d)){
@@ -240,8 +249,8 @@ const SIMPLE_TOKEN_MAP = {
 	w: '紫气',
 	y: '凯龙',
 	z: '月亮朔望点',
-	Y: '月亮平均远地点',
-	$: '月亮平均近地点',
+	Y: '月亮插值远地点',
+	$: '月亮插值近地点',
 	a: '白羊',
 	b: '金牛',
 	c: '双子',

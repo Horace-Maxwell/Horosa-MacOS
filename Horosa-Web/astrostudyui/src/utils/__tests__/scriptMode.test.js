@@ -3,7 +3,7 @@ import {
 	SCRIPT_HANS, SCRIPT_HANT, SCRIPT_LS_KEY, SCRIPT_INSTALLER_CHOICE_LS_KEY, SCRIPT_APPLIED_EVENT,
 	applyScriptMode, setScriptMode, currentScriptMode, getStoredScriptMode, readOriginalText,
 	bootScriptMode, bootStoredScriptMode, prebootScriptMode, targetScriptMode, withOriginalScript, scriptMatchKey, matchesUserQuery, scriptFilterBy,
-	subscribeScriptMode, scriptWordAttrs, attachScriptDocument,
+	subscribeScriptMode, scriptWordAttrs,
 	__resetScriptModeForTest, __setConverterForTest, __setConverterLoaderForTest,
 } from '../scriptMode';
 
@@ -40,7 +40,7 @@ describe('切到繁体 / 切回简体', () => {
 		expect(document.getElementById('a').textContent).toBe('简体显示关于');
 		expect(document.getElementById('a').getAttribute('title')).toBe('简体设置');
 		expect(document.getElementById('i').getAttribute('alt')).toBe('历法');
-		expect(document.documentElement.hasAttribute('lang')).toBe(false);   // 恢复模板原状(原本没有 lang)
+		expect(document.documentElement.getAttribute('lang')).toBe('zh-Hans');
 	});
 
 	it('不碰:输入框的值、多行输入、可编辑区、代码块、.horosa-script-keep', async () => {
@@ -480,11 +480,11 @@ describe('开机 / 失败路径 / 跨窗口', () => {
 	it('从未切换过:<html> 不带 lang;切到繁体写 zh-Hant,切回去掉', async () => {
 		document.documentElement.removeAttribute('lang');
 		bootScriptMode();
-		expect(document.documentElement.hasAttribute('lang')).toBe(false);
+		expect(document.documentElement.getAttribute('lang')).toBe('zh-Hans');
 		await applyScriptMode(SCRIPT_HANT);
 		expect(document.documentElement.getAttribute('lang')).toBe('zh-Hant');
 		await applyScriptMode(SCRIPT_HANS);
-		expect(document.documentElement.hasAttribute('lang')).toBe(false);
+		expect(document.documentElement.getAttribute('lang')).toBe('zh-Hans');
 	});
 	it('别的窗口把存储整个清空(storage 事件 key 为 null)= 复位到简体', async () => {
 		mount('<div id="a">简体</div>');
@@ -600,26 +600,5 @@ describe('订阅切换(canvas 宿主重画)', () => {
 		await applyScriptMode(SCRIPT_HANT);
 		await new Promise((r) => setTimeout(r, 40));
 		expect(seen).toEqual([SCRIPT_HANT, SCRIPT_HANS]);
-	});
-});
-
-describe('同源 iframe 的文档(名人库页一类)', () => {
-	it('挂进来后与主文档同一套转换;摘掉时放回原文、之后的改动不再处理', async () => {
-		const frame = document.createElement('iframe');
-		document.body.appendChild(frame);
-		const doc = frame.contentDocument;
-		doc.body.innerHTML = '<div id="x">简体设置</div>';
-		const detach = attachScriptDocument(doc);
-		await applyScriptMode(SCRIPT_HANT);
-		expect(doc.getElementById('x').textContent).toBe('簡體設置');
-		doc.getElementById('x').appendChild(doc.createTextNode('关于'));
-		await flush();
-		expect(doc.getElementById('x').textContent).toBe('簡體設置關於');
-		detach();
-		expect(doc.getElementById('x').textContent).toBe('简体设置关于');
-		doc.getElementById('x').appendChild(doc.createTextNode('显示'));
-		await flush();
-		expect(doc.getElementById('x').textContent).toBe('简体设置关于显示');
-		await applyScriptMode(SCRIPT_HANS);
 	});
 });

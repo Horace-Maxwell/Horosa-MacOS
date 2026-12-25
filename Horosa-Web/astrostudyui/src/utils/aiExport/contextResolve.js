@@ -784,7 +784,7 @@ export function resolveContextByAstroState(){
 			return { key: 'tianxing', displayName: '天星择日' };
 		case 'calendar': {
 			// 按当前子 tab 分流:老黄历/通书 → 独立键(preset/挂载早有,导出链曾不可达=两键
-			// 设置面可勾恒无效);农历主 tab 与日子馆仍走 calendar 聚合(rizi 无独立 preset 键)。
+			// 设置面可勾恒无效);农历与日子馆走 calendar(rizi 无独立 preset 键)。
 			const calTab = getRuntimeCalendarTab();
 			if(calTab === 'huangli'){
 				return { key: 'huangli', displayName: '老黄历' };
@@ -792,7 +792,8 @@ export function resolveContextByAstroState(){
 			if(calTab === 'tongshu'){
 				return { key: 'tongshu', displayName: '通书择日' };
 			}
-			return { key: 'calendar', displayName: '黄历' };
+			// 日子馆导出自己这一页(当事人、吉日榜、所选吉日);农历页仍把看过的几页合成一份
+			return calTab === 'rizi' ? { key: 'calendar', displayName: '日子馆', page: 'rizi' } : { key: 'calendar', displayName: '黄历' };
 		}
 		default:
 			return null;

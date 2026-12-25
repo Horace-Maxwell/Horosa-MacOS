@@ -1,6 +1,6 @@
-//! 壳层原生文案(菜单栏 / rfd 原生对话框 / 系统通知横幅 / 原生窗口标题)随界面语言(简体 / 繁体 / 英文)。
+//! 壳层原生文案(菜单栏 / rfd 原生对话框 / 系统通知横幅 / 原生窗口标题)随界面语言(简体 / 繁体 / 英文 / 日文)。
 //!
-//! 文案单源 = `shell_strings.json`(id → 简体 / 繁体 / 英文,都由表给出,壳里不做转换;繁体一栏由前端 jest 与页面显示层转换器逐字比对)。
+//! 文案单源 = `shell_strings.json`(id → 简体 / 繁体 / 英文 / 日文,都由表给出,壳里不做转换;繁体一栏由前端 jest 与页面显示层转换器逐字比对)。
 //! 页面开机与切换显示语言时调 `set_shell_script_command` 告诉壳当前档;壳记下(下次开机首帧前就按这一档建菜单)并重建菜单。
 //! 对话框在弹出那一刻按当前档取文案。壳自带三页(启动器 / 偏好 / 诊断)的网页文字由 `web/shell_script.js` 按档就地转(建窗注入档位 + 切换时推送)。壳自己拼进去的动态细节(错误原文、更新说明)不在表里,照原样显示。
 
@@ -14,15 +14,19 @@ struct ShellString {
     hans: String,
     hant: String,
     en: String,
+    /// 日文一栏手写(按 macOS 日文界面的叫法);空时回英文
+    #[serde(default)]
+    ja: String,
 }
 
-/// 界面显示语言档(与页面的三档同名:hans / hant / en)
+/// 界面显示语言档(与页面的档同名:hans / hant / en / ja)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub(crate) enum ShellScript {
     Hans = 0,
     Hant = 1,
     En = 2,
+    Ja = 3,
 }
 
 impl ShellScript {
@@ -31,6 +35,7 @@ impl ShellScript {
             "hans" => Some(Self::Hans),
             "hant" => Some(Self::Hant),
             "en" => Some(Self::En),
+            "ja" => Some(Self::Ja),
             _ => None,
         }
     }
@@ -40,6 +45,7 @@ impl ShellScript {
             Self::Hans => "hans",
             Self::Hant => "hant",
             Self::En => "en",
+            Self::Ja => "ja",
         }
     }
 }
@@ -67,6 +73,7 @@ pub(crate) fn shell_script() -> ShellScript {
     match SHELL_SCRIPT.load(Ordering::Relaxed) {
         1 => ShellScript::Hant,
         2 => ShellScript::En,
+        3 => ShellScript::Ja,
         _ => ShellScript::Hans,
     }
 }
@@ -87,6 +94,8 @@ pub(crate) fn shell_text_in(id: &str, script: ShellScript) -> String {
             ShellScript::Hans => s.hans.clone(),
             ShellScript::Hant => s.hant.clone(),
             ShellScript::En => s.en.clone(),
+            ShellScript::Ja if s.ja.is_empty() => s.en.clone(),
+            ShellScript::Ja => s.ja.clone(),
         },
         None => id.to_string(),
     }
@@ -171,12 +180,10 @@ pub(crate) fn fill_placeholders(template: &str, args: &[(&str, &str)]) -> String
     out
 }
 
-/// 主窗口标题:英文档写英文名;其余照应用名
+/// 主窗口标题:按当前档取表里那一行(简「星阙」/ 繁与日「星闕」/ 英「Horosa」)——
+/// 繁体、日文档不能退回简体应用名,窗口标题与页面上那一档的写法要一致
 pub(crate) fn main_window_title() -> String {
-    match shell_script() {
-        ShellScript::En => shell_text("win.main"),
-        _ => APP_NAME.to_string(),
-    }
+    shell_text("win.main")
 }
 
 fn shell_script_path(app: &AppHandle) -> Option<PathBuf> {
@@ -306,6 +313,9 @@ fn has_prior_app_state(app: &AppHandle) -> bool {
     }
 }
 
+/// 系统首选日文的全新安装跟到日文(与页面 `UI_JA_OFFERED` 同值,前端 jest 比对;要收回日文界面时两处一起改)
+pub(crate) const JA_FOLLOWS_SYSTEM: bool = true;
+
 /// 按系统首选语言(从前往后)取第一种本应用有的:中文看书写体子标签(Hant → 繁体、Hans → 简体);
 /// 没写书写体时看地区(港澳台 → 繁体,其余 → 简体;粤语不写书写体按繁体);英文 → 英文。
 /// 一种都没有 → 英文(国际通用的退路)。与安装器同口径:「简体中文 + 地区香港」(zh-Hans-HK)仍是简体。
@@ -326,6 +336,7 @@ pub(crate) fn script_for_languages(langs: &[String]) -> ShellScript {
             ("zh", None) => return ShellScript::Hans,
             ("yue", None) => return ShellScript::Hant,
             ("en", _) => return ShellScript::En,
+            ("ja", _) if JA_FOLLOWS_SYSTEM => return ShellScript::Ja,
             _ => {}
         }
     }
@@ -409,7 +420,7 @@ fn push_shell_script_to_pages(app: &AppHandle) {
     }
 }
 
-/// 页面告诉壳当前显示语言(hans / hant / en):记下、重建菜单。档没变时什么都不做
+/// 页面告诉壳当前显示语言(hans / hant / en / ja):记下、重建菜单。档没变时什么都不做
 #[tauri::command]
 pub(crate) fn set_shell_script_command(
     app: AppHandle,

@@ -96,6 +96,7 @@ jest.mock('../aiAnalysisStore', () => ({ AI_ANALYSIS_STORES: { contextCache: 'co
 import fs from 'fs';
 import { getAnalysisTechniqueContextWithOptions, regenerateCaseTechniqueSnapshot, ANALYSIS_CHART_TECHNIQUES, ANALYSIS_CASE_TECHNIQUES } from '../aiAnalysisContext';
 import { TECHNIQUE_SETTINGS_SCHEMA, effectiveMountBaseline, pruneOptionsToNonDefault } from '../techniqueMountSettings';
+import { Gua64 } from '../../components/gua/GuaConst';
 import { installFixedNow } from './fixtures/fixedNow';
 import { classifyContentDelta, evidenceIsStrong } from './fixtures/diffEvidence';
 import { clearRegisteredProcessCaches } from '../processCacheRegistry';
@@ -185,6 +186,9 @@ const SEED_PAYLOAD = {
 		{ gua: { up: '坎', lo: '艮', dongYao: 2, fa: 'time', steps: [] }, ctx: GUICE_CTX, options: {} },
 		{ gua: { up: '乾', lo: '巽', dongYao: 4, fa: 'time', steps: [] }, ctx: { ...GUICE_CTX, yearZhi: '午', monthZhi: '子', year: 2014, hourZhi: '子', pillars: ['甲午', '丙子', '戊申', '壬子'], dayGan: '戊' }, options: {} },
 	],
+	// 六爻按时间起的卦恒是一爻动,「不止一爻动时」那一项看不出来:末一个变体给一张初、二爻同动的冻结卦(天火同人),其余变体照旧按时间起
+	sixyao: Array.from({ length: CASE_VARIANTS.length }, (_, i)=>(i === CASE_VARIANTS.length - 1
+		? { gua: { guaOrigin: 'cast', currentGua: Gua64.findIndex((g)=>g && g.value.join('') === '101111'), yao: [1, 0, 1, 1, 1, 1].map((value, k)=>({ value, change: k < 2, god: '', name: '' })), nongli: { yearGZByLunar: '丙午', yearJieqi: '丙午', monthGanZi: '癸巳', dayGanZi: '乙未', time: '戊寅', month: '四月', day: '初五', dayInt: 5, monthInt: 4 } } } : null)),
 	lingqi: [{ counts: [1, 2, 3], options: {} }, { counts: [0, 4, 2], options: {} }, { counts: [3, 3, 3], options: {} }],
 	geomancy: [
 		{ options: { question: '差分', questionType: 'custom', seedMode: 'manual', seed: 12345, tradition: 'european_classical' } },

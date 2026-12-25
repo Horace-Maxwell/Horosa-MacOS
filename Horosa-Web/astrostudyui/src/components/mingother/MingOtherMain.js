@@ -4,6 +4,7 @@ import KinAstroMain from '../kinastro/KinAstroMain';
 import EastAsiaMain from '../dongya/EastAsiaMain';
 import ZhufangMain from '../zhufang/ZhufangMain';
 import XingMingMain from '../xingming/XingMingMain';
+import { MINGOTHER_SUBTABS, recallSubTab, rememberSubTab } from '../../constants/SubTabRegistry';
 
 const MING_OTHER_TECHNIQUE_TABS = [
 	{ key: 'cetian', label: '策天飞星' },
@@ -13,7 +14,7 @@ const MING_OTHER_TECHNIQUE_TABS = [
 	{ key: 'zhufang', label: '诸方' },
 	{ key: 'xingming', label: '姓名' },
 ];
-const MING_OTHER_TECHNIQUE_KEYS = MING_OTHER_TECHNIQUE_TABS.map((t) => t.key);
+const MING_OTHER_TECHNIQUE_KEYS = MINGOTHER_SUBTABS;
 
 export default class MingOtherMain extends Component{
 	// 渲染守卫:宿主无关 dispatch 不再全树重渲(nextState 引用变照常放行;
@@ -28,10 +29,7 @@ export default class MingOtherMain extends Component{
 	constructor(props){
 		super(props);
 		// 载入事盘(姓名)时 applyCase 把子页签写进 currentSubTab:本页第一次挂上就是因为它的,直接落在那一法
-		const sub = props.currentSubTab;
-		this.state = {
-			technique: MING_OTHER_TECHNIQUE_KEYS.indexOf(sub) >= 0 ? sub : 'cetian',
-		};
+		this.state = { technique: recallSubTab('mingother', MING_OTHER_TECHNIQUE_KEYS, props.currentSubTab, 'cetian') };
 		this.onTechniqueChange = this.onTechniqueChange.bind(this);
 	}
 
@@ -39,6 +37,7 @@ export default class MingOtherMain extends Component{
 	componentDidUpdate(prevProps){
 		const sub = this.props.currentSubTab;
 		if(sub !== prevProps.currentSubTab && MING_OTHER_TECHNIQUE_KEYS.indexOf(sub) >= 0 && sub !== this.state.technique){
+			rememberSubTab('mingother', sub, MING_OTHER_TECHNIQUE_KEYS);
 			this.setState({ technique: sub });
 		}
 	}
@@ -46,6 +45,7 @@ export default class MingOtherMain extends Component{
 	onTechniqueChange(technique){
 		const next = MING_OTHER_TECHNIQUE_KEYS.indexOf(technique) >= 0 ? technique : 'cetian';
 		this.setState({ technique: next });
+		rememberSubTab('mingother', next, MING_OTHER_TECHNIQUE_KEYS);
 		// 记下当前子页签:停在别的法上时再载入一条姓名事盘,currentSubTab 才会变、才切得回来
 		if(this.props.dispatch){ this.props.dispatch({ type: 'astro/save', payload: { currentSubTab: next } }); }
 	}

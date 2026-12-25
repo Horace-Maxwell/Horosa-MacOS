@@ -48,7 +48,7 @@ describe('八字白话覆盖', ()=>{
 		expect(missing(['比', '劫', '食', '伤', '才', '财', '杀', '官', '枭', '印', '日元', ...Object.values(LunarUtil.SHI_SHEN).filter((v)=>!/[{}]/.test(v))], baziTenGodPlain)).toEqual([]);
 		expect(baziTenGodPlain('才')).toBe(BAZI_TENGOD_PLAIN.偏财);
 		expect(baziHiddenStemPlain('丁比')).toBe(BAZI_TENGOD_PLAIN.比肩);
-		Object.entries(BAZI_TENGOD_PLAIN).forEach(([k, v])=>expect(v.startsWith(`${k}:`)).toBe(true));
+		Object.entries(BAZI_TENGOD_PLAIN).forEach(([k, v])=>expect(v.startsWith(`${k}：`)).toBe(true));
 	});
 	it('十二长生', ()=>{
 		expect(missing(['长生', '沐浴', '冠带', '临官', '帝旺', '衰', '病', '死', '墓', '绝', '胎', '养'], changshengPlain)).toEqual([]);

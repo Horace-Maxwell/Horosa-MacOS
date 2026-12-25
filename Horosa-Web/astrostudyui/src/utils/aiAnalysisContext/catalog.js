@@ -79,7 +79,7 @@ export async function loadZhengChuanMods(){
 		zcMods = {
 			calcTieban: tb.calcTieban, loadTiebanVerses: tb.loadTiebanVerses,
 			calcShaozi: sz.calcShaozi, loadShaoziVerses: sz.loadShaoziVerses,
-			deriveDadingYearPillars: dd.deriveDadingYearPillars,
+			deriveDadingYearPillars: dd.deriveDadingYearPillars, dadingYears: dd.dadingYears,
 			dadingDeathYear: dd.dadingDeathYear, dadingDeathMonth: dd.dadingDeathMonth,
 			calcLiuqin: lq.calcLiuqin, calcXinyi: xy.calcXinyi,
 			buildText: sn.buildZhengChuanSnapshotText,
@@ -257,9 +257,9 @@ export const ANALYSIS_TECHNIQUE_LABELS = {
 // 注：wuzhao/taixuan/jingjue/shenyishu/huangji 均在 CASE_TYPE_OPTIONS 可存事盘，存案 payload 带 snapshot 字符串。
 //   挂载走 ANALYSIS_CASE_TECHNIQUES 的 case 分支：getTechniqueSnapshotFromPayload 经 extractSnapshotText 读 payload.snapshot
 //   字符串出正文(确定性、不重算)；事盘列表预览须 extractCaseSnapshotText 同样认字符串(原只认对象 .content → 修)。
-//   jieqi(节气盘,非单盘/多次取数)、otherbu(骰子,随机不可复算)、fengshui(风水) 暂无事盘存储(不在 CASE_TYPE_OPTIONS)→ 仍只导出不挂载。
-//   fengshui/otherbu/jieqi 各页确实会 saveModuleAISnapshot(供 AI 导出取正文)——「有快照」≠「可挂载」:
-//   挂载需要 case 源语义(存盘/出生数据),这三者无 case 存储,快照是工作台态(如风水随流派 tab 实时覆盖),
+//   jieqi(节气盘,非单盘/多次取数)、otherbu(骰子,随机不可复算) 暂无事盘存储(不在 CASE_TYPE_OPTIONS)→ 仍只导出不挂载。
+//   otherbu/jieqi 各页确实会 saveModuleAISnapshot(供 AI 导出取正文)——「有快照」≠「可挂载」:
+//   挂载需要 case 源语义(存盘/出生数据),这两者无 case 存储,快照是工作台态,
 //   挂到命例上会张冠李戴。维持只导出不挂载是结论,不是遗漏;其余仅页内消费的技法同理。
 //   jieqi 若将来真有挂载需求,最小可行设计:仅限「起课时间」源,年份:=时点年,无头链复用
 //   jieqiYearSeeds 机制批量拉四分至盘,段过滤沿 jieqi_* 六键既有 preset——挂载语义是案例/时点中心、
@@ -375,6 +375,8 @@ export const ANALYSIS_CASE_TECHNIQUES = [
 	'huangji',
 	// 姓名:命盘侧按档案姓名重算(见上表);存成事盘的姓名按事盘内容重算(regenCase)
 	'xingming',
+	// 风水:一套房子存成的事盘,按 payload.snapshot 出存下时看的那一法的正文(房子没有起课时刻,不按时间重算)
+	'fengshui',
 ];
 
 // 「时间确定式法」：盘面完全由起课时间 + 默认设置(含地点)决定，可即时起盘。
@@ -389,7 +391,7 @@ export const TIME_CASTABLE_SET = new Set(TIME_CASTABLE_DIVINATION);
 // · sixyao 六爻(时间起卦)、huangji 皇极经世(元会运世按时间确定);
 // · taixuan/jingjue 报数法用起课时间 yyyyMMddHHmm 派生 seed,反复挂载确定;
 // · wuzhao 干支起例(纯时间)/shenyishu hourSource=auto seasonSource=auto 全由时间推断。
-// 仍排除 tongshefa/suzhan/mundane —— 需用户手动选盘或事先存盘(凭时间起会得无意义默认值,不如显示「缺失」让用户去事盘存好再挂载)。
+// 仍排除 tongshefa/suzhan —— 需用户手动选盘或事先存盘(凭时间起会得无意义默认值,不如显示「缺失」让用户去事盘存好再挂载)。
 // 也排除 rizi(日子馆:builder 需 {year,persons,result} 页面级查询态,非单时刻可推)与
 // jieqipan(无独立模块快照的 profile;分至内容走 jieqi_* 系列键)——二者标签只作取名用。
 export const TIMEPOINT_CASTABLE_SET = new Set([...TIME_CASTABLE_DIVINATION, 'sixyao', 'huangji', 'taixuan', 'jingjue', 'wuzhao', 'shenyishu', 'xiaoliuren', 'feigong', 'xiaochengtu', 'huangli', 'tongshu']); // 小六壬/飞宫按占时(农历月日时支)可起;小成图按梅花时间卦(年支序+月+日为上数,加时支序为下数)走既有两数式起

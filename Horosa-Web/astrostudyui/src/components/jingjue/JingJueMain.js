@@ -1,3 +1,4 @@
+import { answerNothing } from '../../utils/moduleSnapshotRefresh';
 import QuickDockBar from '../common/QuickDockBar';
 import { claimTrigger, settleTrigger } from '../../utils/singleTrigger';   // 双触发收敛
 import { wrapperPropsEqual } from '../../utils/chartUpdateGuard';
@@ -7,7 +8,6 @@ import { message } from 'antd';
 import DateTime from '../comp/DateTime';
 import SpaceTimePanel, { buildDateTimeFromFields, formatSpaceTime } from '../comp/SpaceTimePanel';
 import { subscribeRemoteNongli, geoPatchFromRec } from '../../utils/divinationTimeDraft';
-import XQIcon from '../xq-icons';
 import { XQButton as Button, XQTabs as Tabs, XQSideSection, XQInput, XQSpin, XQSideNote } from '../xq-ui';
 import { saveModuleAISnapshotLazy, saveModuleAISnapshot, clearModuleAISnapshot } from '../../utils/moduleAiSnapshot';
 import { castSourceKey, castFailureKeeps } from '../../utils/derivedChartSource';
@@ -201,6 +201,7 @@ class JingJueMain extends Component{
 		}
 		const pan = this.state ? this.state.pan : null;
 		if(!pan){
+			answerNothing(evt);
 			return;
 		}
 		let text = '';
@@ -414,8 +415,7 @@ class JingJueMain extends Component{
 								onChange={(e)=>{ const bad = manualSeedInputProblem(e.target.value); if(bad){ message.warning(bad); return; } this.setState({ seed: parseManualSeedInput(e.target.value, 999999999) }); }} />
 						</label>
 					</div>
-					<XQSideNote>荆诀本为随机三十算起课。每次「重起」都当场取系统的真随机数来分三堆，并把这段真随机记录存进本课（同一记录再起结果相同）；也可以在「起筮种子」框手填一个数字，得到可重复的一课。</XQSideNote>
-					{this.seedIsTimeDerived() ? <div className="horosa-taixuan-note">「起筮种子」框里现在是按起课时间推出的数（AI 按起课时间建事盘用的就是它），与 AI 分析读到的是同一课；点「重起」换成真随机后，就与 AI 分析读到的不是同一课了。</div> : null}
+					<XQSideNote>荆诀本为随机三十算起课。每次「重起」都当场取系统的真随机数来分三堆，并把这段真随机记录存进本课（同一记录再起结果相同）；也可以在「起筮种子」框手填一个数字，得到可重复的一课。{this.seedIsTimeDerived() ? '现在框里是按起课时间推出的数，与 AI 分析读到的是同一课；点「重起」换成真随机后就不是同一课了。' : ''}</XQSideNote>
 				</XQSideSection>
 				<div className="horosa-huangji-action-row">
 					<Button type="primary" onClick={this.clickPlot}>起课</Button>
@@ -449,7 +449,7 @@ class JingJueMain extends Component{
 		const jj = pan.jingjue || {};
 		const gua = jj.gua || {};
 		return (
-			<div className="horosa-taixuan-board horosa-jingjue-board" ref={ownedBoxSizeRef(this, 'board', narrowBoardVars)}>
+			<div data-horosa-export-root="jingjue" data-figure-fluid="flow" className="horosa-taixuan-board horosa-jingjue-board" ref={ownedBoxSizeRef(this, 'board', narrowBoardVars)}>
 				<div className="horosa-huangji-board-header">
 					<div>
 						<h2 className="horosa-taixuan-title">荆诀</h2>

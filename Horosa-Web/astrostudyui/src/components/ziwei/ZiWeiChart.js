@@ -3,7 +3,6 @@ import { watchChartAppearance, watchChartScript } from '../../utils/chartDrawGua
 import { currentScriptMode } from '../../utils/scriptMode';
 import React, { Component } from 'react';
 import {randomStr, setupFloatingTooltip} from '../../utils/helper';
-import * as AstroConst from '../../constants/AstroConst';
 import { chartDrawGuardEnabled } from '../../utils/perfFlags';
 import { sameJsonContent } from '../../utils/sameContent';
 import ZWChart from './ZWChart';
@@ -259,7 +258,7 @@ class ZiWeiChart extends Component{
 		this.zwchart.rules = this.props.rules;
 
 		return (
-			<svg role="group" aria-label="紫微命盘" id={this.state.chartid} style={chartstyle}>
+			<svg role="group" aria-label={this.props.boardLabel || '紫微命盘'} id={this.state.chartid} style={chartstyle}>
 			</svg>
 		)
 	}

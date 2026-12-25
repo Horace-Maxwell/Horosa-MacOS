@@ -176,6 +176,84 @@ describe('两套快照', ()=>{
 	});
 });
 
+describe('报告取图:按给定宽度重排', ()=>{
+	const { registerZoomSyncRemeasure } = require('../zoomSyncRemeasure');
+	const board = (attrs)=>{
+		document.body.innerHTML = `<div id="b" style="color: red" ${attrs}><b>一</b></div>`;
+		const el = document.getElementById('b');
+		const wide = ()=>parseFloat(el.style.width) || 1100;
+		Object.defineProperty(el, 'offsetWidth', { configurable: true, get: wide });
+		Object.defineProperty(el, 'offsetHeight', { configurable: true, get: ()=>1100 });
+		return el;
+	};
+	it('标了可重排的盘:取图那一刻窄,量盘函数跟着跑;取完一字不差地还原', ()=>{
+		const el = board('data-figure-fluid="scale"');
+		const seen = [];
+		const off = registerZoomSyncRemeasure(()=>seen.push(el.style.width));
+		const before = el.outerHTML;
+		const cap = captureChartVariants(el, { width: 620 });
+		off();
+		expect(cap.variants.light.w).toBe(620);
+		expect(seen[0]).toBe('620px');
+		expect(seen[seen.length - 1]).toBe('');
+		expect(el.outerHTML).toBe(before);
+	});
+	it('按比例的连高一起缩,随内容的高放开;没标的、不给宽度的、本来就窄的都不动', ()=>{
+		const styles = (attrs, opts, narrow)=>{
+			const el = board(attrs);
+			if(narrow){ el.style.width = '600px'; }
+			const got = [];
+			const off = registerZoomSyncRemeasure(()=>got.push(el.style.height));
+			captureChartVariants(el, opts);
+			off();
+			return got[0];
+		};
+		expect(styles('data-figure-fluid="scale"', { width: 620 })).toBe('620px');
+		expect(styles('data-figure-fluid="flow"', { width: 620 })).toBe('auto');
+		expect(styles('', { width: 620 })).toBeUndefined();
+		expect(styles('data-figure-fluid="flow"', undefined)).toBeUndefined();
+		expect(styles('data-figure-fluid="flow"', { width: 620 }, true)).toBeUndefined();
+	});
+	it('英文界面里格子字多的盘按 data-figure-wide-en 放宽重画,别的语言照常收窄', ()=>{
+		const at = (script)=>{
+			const spy = jest.spyOn(require('../scriptMode'), 'currentScriptMode').mockReturnValue(script);
+			const el = board('data-figure-fluid="flow" data-figure-wide-en="960"');
+			const got = [];
+			const off = registerZoomSyncRemeasure(()=>got.push(el.style.width));
+			captureChartVariants(el, { width: 620 });
+			off();
+			spy.mockRestore();
+			return got[0];
+		};
+		expect(at('en')).toBe('960px');
+		expect(at('hans')).toBe('620px');
+	});
+	it('报告里独占一行的图:字小的(data-figure-row)、横着看的(data-figure-shape)、英文界面里放宽的', ()=>{
+		const { takesFullRow } = require('../chartHtmlExport');
+		const of = (attr, v)=>{ const el = document.createElement('div'); if(attr){ el.setAttribute(attr, v); } return takesFullRow(el); };
+		expect(of()).toBe(false);
+		expect(of('data-figure-row', '')).toBe(true);
+		expect(of('data-figure-shape', '760x420')).toBe(true);
+		expect(of('data-figure-wide-en', '960')).toBe(false);
+	});
+	it('横着看的图标了 data-figure-shape:报告里放到给定的宽高重画,跟着容器走;不是给报告的不动,取完还原', ()=>{
+		const { watchExportRedraw } = require('../chartDrawGuard');
+		document.body.innerHTML = '<div id="h" style="color: red"><svg id="s" data-figure-shape="760x400" width="1200" height="1200" viewBox="0 0 1200 1200"><text x="1" y="9">一</text></svg></div>';
+		const host = document.getElementById('h');
+		const seen = [];
+		const off = watchExportRedraw(()=>seen.push([host.style.width, host.style.height].join(' ')));
+		const before = host.outerHTML;
+		captureChartVariants(document.getElementById('s'), { width: 620 });
+		expect(seen[0]).toBe('760px 400px');
+		expect(seen[seen.length - 1]).toBe(' ');
+		expect(host.outerHTML).toBe(before);
+		seen.length = 0;
+		captureChartVariants(document.getElementById('s'));
+		expect(seen.every((x)=>x === ' ')).toBe(true);
+		off();
+	});
+});
+
 describe('取样式', ()=>{
 	it('有变换的元素一定带上变换原点(缺省值随盒子大小变,不能与样板盒子比);没有变换的不写原点', ()=>{
 		document.body.innerHTML = '<div id="pane" class="ant-tabs-tabpane-active"><div id="root"><div id="t" style="width:600px;height:800px;transform:scale(0.5);transform-origin:0 0"></div><div id="n" style="width:10px;height:10px"></div></div></div>';
@@ -188,6 +266,13 @@ describe('取样式', ()=>{
 		expect(rule('l1')).toMatch(/transform-origin:0(px)? 0(px)?/);
 		expect(rule('l1')).toMatch(/width:600px/);
 		expect(rule('l2')).not.toMatch(/transform-origin/);
+	});
+	it('自带斜体 / 粗体的标签,页面里已经改回正常字形的,导出页里也写明正常(省了就又变回斜体)', ()=>{
+		document.body.innerHTML = '<div id="pane" class="ant-tabs-tabpane-active"><div id="root" style="font-style:normal;font-weight:400"><em id="e" style="font-style:normal">行青龙</em><span id="s">木乡</span></div></div>';
+		const cap = captureChartVariants(sized(document.getElementById('root'), 300, 400));
+		const of = (id)=>{ const c = (cap.variants.light.html.match(new RegExp(`id="l-${id}" class="([a-z0-9]+)"`)) || [])[1]; const m = c && cap.variants.light.css.match(new RegExp(`\\.${c}\\{([^}]*)\\}`)); return m ? m[1] : ''; };
+		expect(of('e')).toMatch(/font-style:normal/);
+		expect(of('s')).not.toMatch(/font-style/);
 	});
 });
 
@@ -303,6 +388,15 @@ describe('页面', ()=>{
 });
 
 describe('接线(读源码)', ()=>{
+	it('网页画的盘都标了「这就是盘」:报告里的盘图与交互盘面网页按标记取,漏标就没有盘', ()=>{
+		const marked = {
+			'components/xiaoliuren/XiaoLiuRenMain.js': 'xiaoliuren', 'components/xiaochengtu/XiaoChengTuMain.js': 'xiaochengtu', 'components/wuzhao/WuZhaoBoard.js': 'wuzhao',
+			'components/geomancy/main/houseCharts.js': 'geomancy', 'components/sanshi/SanshiUnitedBoard.js': 'sanshi', 'components/yizhangjing/YiZhangJingMain.js': 'yizhangjing',
+			'components/astro/IndiaSouthChart.js': 'india', 'components/astro/IndiaNorthChart.js': 'india', 'components/astro/IndiaEastChart.js': 'india',
+			'components/xingming/XingMingBoard.js': 'xingming', 'components/tarot/stage/CardStage.js': 'tarot', 'components/lingqi/LingQiMain.js': 'lingqi', 'components/dunjia/DunJiaBoard.js': 'qimen',
+		};
+		Object.keys(marked).forEach((f)=>{ expect(fs.readFileSync(path.join(SRC, f), 'utf8')).toContain(`${EXPORT_ROOT_ATTR}="${marked[f]}"`); });
+	});
 	it('两个共用的悬停绑定处与奇门象意都登记说明;主题订阅进当场重画表;紫微宿主当场画', ()=>{
 		const helper = readSource(path.join(SRC, 'utils/helper.js'));
 		expect(helper).toMatch(/markChartTipSelection\(titleSvg, \(\)=>genHtml\(tipobj, needpadding, forceRich\)\)/);

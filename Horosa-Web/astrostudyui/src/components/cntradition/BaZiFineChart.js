@@ -7,6 +7,7 @@ import { addDisplayYears, displayYearDiff } from '../../utils/dateStrSafe';
 import DateTime from '../comp/DateTime';
 // 盘上名词的白话一句(鼠标停在字上看):十神 / 藏干十神 / 神煞 / 纳音 / 星运自坐;白话表按需加载,到了重画一次
 import { plainGlossReady, refreshWhenPlainGlossLoads } from '../../utils/plainGlossLazy';
+import { WUXING_COLOR_EN } from '../../constants/wuxingColors';
 const gloss = (fn)=>(v)=>{ const m = plainGlossReady(); return m ? m[fn](v) : ''; };
 const baziTenGodPlain = gloss('baziTenGodPlain');
 const baziHiddenStemPlain = gloss('baziHiddenStemPlain');
@@ -400,7 +401,7 @@ class BaZiFineChart extends Component{
 			mp.cells.forEach((c)=>{ if(c && c.label){ roleByPillar[c.label.charAt(0)] = c.role; } });
 			const zhu = mp.cells.filter((c)=>c.role === '主').map((c)=>c.label).join('·');
 			const bin = mp.cells.filter((c)=>c.role === '宾').map((c)=>c.label).join('·');
-			return { school, label: '盲派', roleByPillar, bar: `主位 ${zhu || '—'} ｜ 宾位 ${bin || '—'}`, note: '盲派以日时为主位(自身)、年月为宾位(外界),看主宾做功。' };
+			return { school, label: '盲派', roleByPillar, bar: `主位 ${zhu || '—'} ｜ 宾位 ${bin || '—'}`, note: '盲派以日时为主位(自身)、年月为宾位(外界)，看主宾做功。' };
 		}
 		const rowLabel = SCHOOL_ROW_LABEL[school];
 		const gy = rec.gejuYongShen;
@@ -499,19 +500,7 @@ class BaZiFineChart extends Component{
 	getElementColor(rec){
 		const cell = typeof rec === 'string' ? rec : (rec && rec.cell);
 		const element = (rec && rec.element) || STEM_ELEMENT[cell] || STEM_ELEMENT[BRANCH_MAIN_STEM[cell]];
-		const map = {
-			Wood: 'var(--horosa-bazi-wood)',
-			wood: 'var(--horosa-bazi-wood)',
-			Fire: 'var(--horosa-bazi-fire)',
-			fire: 'var(--horosa-bazi-fire)',
-			Earth: 'var(--horosa-bazi-earth)',
-			earth: 'var(--horosa-bazi-earth)',
-			Metal: 'var(--horosa-bazi-metal)',
-			metal: 'var(--horosa-bazi-metal)',
-			Water: 'var(--horosa-bazi-water)',
-			water: 'var(--horosa-bazi-water)',
-		};
-		return map[element] || undefined;
+		return WUXING_COLOR_EN[element] || undefined;
 	}
 
 	renderHeader(cols, schoolMark){
@@ -524,6 +513,7 @@ class BaZiFineChart extends Component{
 					return (
 						<div className={`horosa-bazi-fine-cell ${this.isNatalStart(idx, cols) ? 'horosa-bazi-fine-natal-start' : ''}`} key={item.title}>
 							{item.title}
+							{this.props.timeUnknown && item.title === '时柱' ? <em className="horosa-bazi-fine-role-tag is-bin">不详</em> : null}
 							{role ? <em className={`horosa-bazi-fine-role-tag ${role === '主' ? 'is-zhu' : 'is-bin'}`}>{role}</em> : null}
 						</div>
 					);
@@ -657,11 +647,11 @@ class BaZiFineChart extends Component{
 			<div className="horosa-bazi-fine-row horosa-bazi-fine-shensha-row">
 				<div className="horosa-bazi-fine-label">神煞</div>
 				{cols.map((item, idx)=>{
-					// 神煞分组过滤(G8):默认全开=原数组直返零回归;先过滤再截 6,免得被隐藏组占名额。
+					// 神煞分组过滤(G8):默认全开 = 原数组;一柱有几个写几个,不截
 					const names = filterShenShaByGroups(item.shenSha, this.props.shenshaGroups);
 					return (
 						<div className={`horosa-bazi-fine-cell ${this.isNatalStart(idx, cols) ? 'horosa-bazi-fine-natal-start' : ''}`} key={`shensha-${idx}`}>
-							{names.length ? names.slice(0, 6).map((txt)=>(
+							{names.length ? names.map((txt)=>(
 								<span key={txt} title={tipAttr(baziShenshaPlain(txt))}>{txt}</span>
 							)) : <span className="horosa-bazi-fine-empty">—</span>}
 						</div>
@@ -682,7 +672,7 @@ class BaZiFineChart extends Component{
 		// 字形不再互贴、连线不再穿字、表头不再两字竖排、右缘不再被裁
 		return (
 			<XQDesignScaleBox designWidth={baziFineDesignWidth(cols.length, isSimple)}>
-			<div data-horosa-export-root="bazi" className={`horosa-bazi-fine-chart ${cols.length === 4 ? 'horosa-bazi-fine-chart-core' : ''} ${isSimple ? 'horosa-bazi-fine-chart-simple' : ''}`}>
+			<div data-horosa-export-root="bazi" className={`horosa-bazi-fine-chart ${cols.length === 4 ? 'horosa-bazi-fine-chart-core' : ''}${this.props.timeUnknown ? ' is-time-unknown' : ''} ${isSimple ? 'horosa-bazi-fine-chart-simple' : ''}`}>
 				{schoolMark ? this.renderSchoolBar(schoolMark) : null}
 				{this.renderHeader(cols, schoolMark)}
 				{this.renderSimpleRow('主星', cols, (item)=><strong title={tipAttr(baziTenGodPlain(item.stemRel))}>{item.stemRel}</strong>, 'horosa-bazi-fine-main-star-row')}

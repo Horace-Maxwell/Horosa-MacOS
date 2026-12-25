@@ -10,12 +10,13 @@
 // 盘面说明来自 utils/chartTipRegistry(绑悬停的地方顺手登记)与元素的 title 提示。
 
 import ReactDOM from 'react-dom';
-import { findActiveTechniquePane, buildScreenshotFontEmbedCSS } from './pageScreenshot';
+import { findActiveTechniquePane, screenshotFontEmbedCssForMode } from './pageScreenshot';
+import { remeasureBoardsNow } from './zoomSyncRemeasure';
 import { currentAppearance, syncChartPalette, APPEARANCE_DARK, APPEARANCE_LIGHT } from './appearance';
 import { redrawChartsNowForExport } from './chartDrawGuard';
 import { chartTipHtml } from './chartTipRegistry';
-import { currentScriptMode, convertForDisplayNow, toDisplayScript, SCRIPT_HANT, UI_EN, I18N_SCOPE_ATTR } from './scriptMode';
-import { SVG_EXPORT_STYLE_PROPS } from './svgExportStyles';
+import { currentScriptMode, convertForDisplayNow, toDisplayScript, SCRIPT_HANT, UI_EN, UI_JA, I18N_SCOPE_ATTR } from './scriptMode';
+import { SVG_EXPORT_STYLE_PROPS, cssTransformDecls } from './svgExportStyles';
 import { civilYmdOfLocalDate } from './civilCalendar';
 import { flushSvgTextFits } from './svgDesignBox';
 
@@ -48,20 +49,32 @@ function largest(list){
 	return best;
 }
 
+// 看得见的先挑;只有被盖住的才取被盖住的
+const isHidden = (el)=>{ try{ return window.getComputedStyle(el).visibility === 'hidden'; }catch(_){ return false; } };
+const largestSeen = (list)=>largest(list.filter((el)=>!isHidden(el))) || largest(list);
+
 // 缺省在整个主工作区里找:看不见的页签(display:none)量不出尺寸,自然落选;
 // 不只看「最大的活动页签」—— 六壬这类页右栏是很长的滚动页签,面积比盘所在的中栏还大
 export function findChartExportRoot(scope){
 	const pane = scope || (typeof document !== 'undefined' && document.getElementById('mainContent')) || findActiveTechniquePane();
 	if(!pane || typeof pane.querySelectorAll !== 'function'){ return null; }
-	const marked = largest(Array.from(pane.querySelectorAll(`[${EXPORT_ROOT_ATTR}]`)));
+	const marked = largestSeen(Array.from(pane.querySelectorAll(`[${EXPORT_ROOT_ATTR}]`)));
 	if(marked){ return marked; }
 	const svgs = Array.from(pane.querySelectorAll('svg')).filter((svg)=>{
 		const up = svg.parentElement;
 		if(up && typeof up.closest === 'function' && up.closest('svg')){ return false; }   // 套在别的 svg 里的不算一张盘
+		if(svg.closest('[data-figure-omit]')){ return false; }   // 标明不是盘的插图(签筒这类)
 		return svg.getElementsByTagName('*').length >= MIN_SVG_NODES;
 	});
-	return largest(svgs);
+	return largestSeen(svgs);
 }
+
+// 两块叠着、只露一块的页(择日):盘那一块标 data-figure-layer。它被盖住时(visibility:hidden,尺寸照旧)仍取得到:
+// 取样那一瞬间放出来,同一段同步代码里就收回去,屏上看不到
+export const FIGURE_LAYER_ATTR = 'data-figure-layer';
+const FIGURE_SHOWN_ATTR = 'data-figure-shown';
+// 取图那一瞬间挂在根上:只为屏幕上看的记号(点着哪一格)靠它在样式里收掉,不印进图
+export const FIGURE_TAKING_ATTR = 'data-figure-taking';
 
 // ── 取样式 ────────────────────────────────────────────────────────────────────
 // 会往下继承的属性:与父元素的计算值相同就不写(根元素一律写)
@@ -84,7 +97,7 @@ const HTML_PROPS = [
 	'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
 	'border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius',
 	'background-color', 'background-image', 'background-size', 'background-position', 'background-repeat', 'background-clip',
-	'box-shadow', 'opacity', 'overflow-x', 'overflow-y', 'transform', 'transform-origin', 'filter', 'clip-path',
+	'box-shadow', 'opacity', 'overflow-x', 'overflow-y', 'transform', 'transform-origin', 'transform-style', 'backface-visibility', 'filter', 'clip-path',
 	'flex-direction', 'flex-wrap', 'flex-grow', 'flex-shrink', 'flex-basis', 'order',
 	'justify-content', 'align-items', 'align-content', 'align-self', 'justify-items', 'justify-self', 'row-gap', 'column-gap',
 	'grid-template-columns', 'grid-template-rows', 'grid-column-start', 'grid-column-end', 'grid-row-start', 'grid-row-end',
@@ -95,17 +108,32 @@ const HTML_PROPS = [
 	'overflow-wrap', 'writing-mode', 'text-orientation', 'direction', 'visibility', 'text-shadow', 'list-style-type',
 	'border-collapse', 'border-spacing', 'font-feature-settings', 'font-variant-numeric',
 ];
-// svg 内部元素:几何靠属性,样式只取绘制与文字(svg 变换照旧走 transform 属性,不取 CSS transform)
+// svg 内部元素:几何靠属性,样式只取绘制与文字(写在样式里的变换另由 cssTransformDecls 取)
 const SVG_PROPS = SVG_EXPORT_STYLE_PROPS.concat(['font-variant', 'word-spacing', 'text-decoration-line', 'writing-mode', 'text-orientation']);
 // 最外层 svg:要版面(在 HTML 里排)也要绘制(往下继承给盘里的字和线)
 const OUTER_SVG_PROPS = Array.from(new Set(HTML_PROPS.concat(SVG_PROPS)));
 // 盘根上不取的(位置 / 外边距 / 尺寸由导出页自己排)
 const ROOT_DROP = new Set(['position', 'top', 'right', 'bottom', 'left', 'z-index', 'float', 'clear', 'transform', 'transform-origin',
-	'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height']);
+	'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height',
+	'aspect-ratio']);   // 高由里头的格子定:屏上被压扁过的盘,照比例撑回去底下会多出一条空
 // 宽高:排出来的实际尺寸,不与样板盒子比;盒模型:导出页全局重置为 border-box,与空白页缺省(content-box)不同,一律写
 const SIZE_PROPS = new Set(['width', 'height', 'box-sizing']);
 // 按钮一类控件(导出页里点不动,提示不当说明)
 const CONTROL_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea', 'label', 'summary']);
+// 真控件(按钮 / 输入框 / 下拉 / 滑杆 / 开关):报告里的盘图一律不要。盘上本来就用按钮画的棋子、宫格标 data-figure-keep 留下;
+// 画在 svg 里、不是控件标签的钮标 data-figure-omit 略去
+const FIGURE_CONTROL_TAGS = new Set(['button', 'input', 'select', 'textarea']);
+const isFigureControl = (el, tag)=>(FIGURE_CONTROL_TAGS.has(tag) || /^(switch|slider|combobox|spinbutton|textbox|searchbox)$/.test(`${el.getAttribute('role') || ''}`))
+	&& !(typeof el.closest === 'function' && el.closest('[data-figure-keep]'));
+// 只装着字、在屏上只占一行的元素:宽度照屏上写死之后,换一台机器 / 换一种字体宽出一丝就会折成两行、把后半截挤出格子,所以写明不折行
+function isOneLine(el, cs){
+	if(!/^normal$/.test(`${cs.getPropertyValue('white-space') || ''}`.trim()) || el.childElementCount || !`${el.textContent || ''}`.trim()){ return false; }
+	const range = el.ownerDocument.createRange();
+	range.selectNodeContents(el);
+	const rects = typeof range.getClientRects === 'function' ? Array.from(range.getClientRects()).filter((r)=>r.width > 0) : [];
+	const upright = /^vertical/.test(`${cs.getPropertyValue('writing-mode') || ''}`);
+	return rects.length > 0 && rects.every((r)=>(upright ? Math.abs(r.left - rects[0].left) < r.width / 2 : Math.abs(r.top - rects[0].top) < r.height / 2));
+}
 // 整个不要的元素
 const DROP_TAGS = new Set(['script', 'style', 'link', 'meta', 'noscript', 'template', 'iframe', 'object', 'embed', 'audio', 'video']);
 // 克隆体上只留这些属性(其余:事件、类名、data-*、内联样式一律去掉,样式另行写)
@@ -224,7 +252,7 @@ function convertTip(html){
 	const clean = sanitizeTipHtml(html);
 	if(!clean){ return ''; }
 	const mode = currentScriptMode();
-	if(mode !== SCRIPT_HANT && mode !== UI_EN){ return clean; }
+	if(mode !== SCRIPT_HANT && mode !== UI_EN && mode !== UI_JA){ return clean; }
 	const holder = document.createElement('div');
 	holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:480px;visibility:hidden;pointer-events:none;';
 	holder.innerHTML = clean;
@@ -259,7 +287,10 @@ function snapshotVariant(root, prefix, ctx){
 		try{ cs = window.getComputedStyle(src, pseudo || null); }catch(_){ cs = null; }
 		if(!cs){ return { decls: [], cs: null }; }
 		const def = pseudo ? null : ctx.defaults.get(src, props);
+		const plain = pseudo || isSvg ? null : ctx.defaults.get({ localName: 'span' }, HTML_PROPS);
 		const decls = [];
+		// 竖排的段落:浏览器给 <p> 的上下默认外边距会落到左右去,与横排样板比不出来,四边外边距一律写明
+		const upright = /^vertical/.test(`${cs.getPropertyValue('writing-mode') || ''}`);
 		props.forEach((p)=>{
 			if(isRoot && ROOT_DROP.has(p)){ return; }
 			let v = cs.getPropertyValue(p);
@@ -269,10 +300,11 @@ function snapshotVariant(root, prefix, ctx){
 				// 原点只在有变换时有意义;它的缺省值随盒子大小变(空白页里的样板盒子是 0×0),不能拿来比
 				if(`${cs.getPropertyValue('transform') || 'none'}`.trim() === 'none'){ return; }
 			}else if(INHERITED.has(p)){
-				if(!isRoot && pcs && `${pcs.getPropertyValue(p)}`.trim() === v){ return; }
+				// 与父元素相同才省;<i> <b> <small> 这类标签自带字形的除外 —— 省了,打开导出页就成了斜体 / 粗体
+				if(!isRoot && pcs && `${pcs.getPropertyValue(p)}`.trim() === v && !(def && plain && def[p] !== plain[p])){ return; }
 			}else if(SIZE_PROPS.has(p)){
 				if(v === 'auto'){ return; }   // 宽高是排出来的实际尺寸,与样板盒子比没有意义:有值就写
-			}else if(def && `${def[p] || ''}`.trim() === v){
+			}else if(def && `${def[p] || ''}`.trim() === v && !(upright && p.startsWith('margin-'))){
 				return;
 			}
 			if(/url\(/i.test(v)){
@@ -281,6 +313,7 @@ function snapshotVariant(root, prefix, ctx){
 			}
 			decls.push(`${p}:${v}`);
 		});
+		if(isSvg && !outer){ cssTransformDecls(src, cs).forEach(([p, v])=>decls.push(`${p}:${v}`)); }
 		return { decls, cs };
 	};
 	const missingRefs = new Set();
@@ -292,6 +325,7 @@ function snapshotVariant(root, prefix, ctx){
 		const isSvg = src.namespaceURI === SVG_NS;
 		const { decls, cs } = styleDecls(src, pcs, isRoot, null);
 		if(cs && cs.display === 'none' && !isRoot){ return null; }   // 看不见的不带(两套里的显隐各取各的)
+		if(cs && !isSvg && isOneLine(src, cs)){ decls.push('white-space:nowrap'); }
 		let el;
 		if(tag === 'canvas'){
 			el = document.createElement('img');
@@ -321,6 +355,7 @@ function snapshotVariant(root, prefix, ctx){
 			Array.from(src.attributes || []).forEach((a)=>{
 				const name = a.name;
 				const low = name.toLowerCase();
+				if(low === 'data-figure-omit'){ el.setAttribute(low, '1'); return; }   // 报告里的盘图据此略去悬停才有用的钮(见 aiExport/report/chartFigure)
 				if(low === 'class' || low === 'style' || low === 'title' || low === 'tabindex' || low.startsWith('on') || low.startsWith('data-')
 					|| low === 'contenteditable' || low === 'draggable'){ return; }
 				let v = a.value;
@@ -353,6 +388,7 @@ function snapshotVariant(root, prefix, ctx){
 				}catch(_){ /* 不合法的属性名 */ }
 			});
 		}
+		if(isFigureControl(src, tag)){ el.setAttribute('data-figure-control', '1'); }
 		const cls = classFor(decls);
 		if(cls){ el.setAttribute('class', cls); }
 		// 说明:登记过的优先;否则元素自己的 title 提示(已是界面上的写法);svg 的 <title> 子元素同样当说明。
@@ -521,8 +557,50 @@ function setAppearanceAttrs(value){
 	}
 }
 
-// 两套快照。另一套在 try 里做,finally 一定切回原主题并当场重画(出任何错都不留在另一套上)
-export function captureChartVariants(root){
+// 矢量盘的字号是定值:窗口越大,盘越大而字不跟着大,缩进纸面就看不清。取图前先把画布临时改成给定宽度(只收窄不放宽)当场重画,
+// 交回复原函数;全程在同一段同步代码里,屏幕上一帧都不会出现
+// 网页排的盘标 data-figure-fluid 的同理:窄窗口里本来就会重排的,按这个宽度重排再取(scale = 连高一起按比例;flow = 高随内容)
+export const FIGURE_FLUID_ATTR = 'data-figure-fluid';
+// 英文词长、格子里字多的盘标 data-figure-wide-en="宽":英文报告里按这个宽度重画、占满一整行,缩进半栏就看不清了
+export const FIGURE_WIDE_EN_ATTR = 'data-figure-wide-en';
+export const wideEnOf = (root)=>(currentScriptMode() === UI_EN && root && root.getAttribute ? Number(root.getAttribute(FIGURE_WIDE_EN_ATTR)) || 0 : 0);
+// 字小的图在报告里独占一行(各语言同)
+export const FIGURE_ROW_ATTR = 'data-figure-row';
+// 横着看的图(曲线、时间轴)标 data-figure-shape="宽x高":报告里它占满一整行,按这个大小重画,字照原大写在纸上
+export const FIGURE_SHAPE_ATTR = 'data-figure-shape';
+export const takesFullRow = (root)=>!!(wideEnOf(root) || root.hasAttribute(FIGURE_ROW_ATTR) || root.hasAttribute(FIGURE_SHAPE_ATTR));
+function reshapeCanvas(root, shape){
+	const box = root.parentElement;
+	if(!box){ return null; }
+	const before = box.getAttribute('style');
+	const set = (k, v)=>box.style.setProperty(k, v, 'important');
+	set('width', `${shape[1]}px`); set('height', `${shape[2]}px`); set('min-width', '0'); set('min-height', '0'); set('max-width', 'none'); set('max-height', 'none'); set('flex', 'none');
+	return ()=>{ if(before === null){ box.removeAttribute('style'); }else{ box.setAttribute('style', before); } };
+}
+function shrinkCanvas(root, width){
+	const svg = !!root && root.localName === 'svg';
+	const shape = width && svg ? `${root.getAttribute(FIGURE_SHAPE_ATTR) || ''}`.match(/^(\d+)x(\d+)$/) : null;
+	if(shape){ return reshapeCanvas(root, shape); }
+	const fluid = !root || svg || typeof root.getAttribute !== 'function' ? null : root.getAttribute(FIGURE_FLUID_ATTR);
+	if(!width || (!svg && !fluid)){ return null; }
+	const w = svg ? root.clientWidth : root.offsetWidth;
+	const h = svg ? root.clientHeight : root.offsetHeight;
+	const wide = fluid ? wideEnOf(root) : 0;
+	if(wide){ width = wide; }
+	if(!h || (!wide && w <= width * 1.1)){ return null; }
+	const before = root.getAttribute('style');
+	const set = (k, v)=>root.style.setProperty(k, v, 'important');
+	set('width', `${width}px`); set('height', fluid === 'flow' ? 'auto' : `${Math.round(h * width / w)}px`); set('min-width', '0'); set('min-height', '0'); set('max-width', 'none'); set('max-height', 'none');
+	if(!svg){ set('flex', 'none'); remeasureBoardsNow(); }
+	return ()=>{
+		if(before === null){ root.removeAttribute('style'); }else{ root.setAttribute('style', before); }
+		if(!svg){ remeasureBoardsNow(); }
+	};
+}
+const redrawForSnapshot = (root)=>{ redrawChartsNowForExport(ReactDOM.flushSync); if(root.isConnected){ convertForDisplayNow(root); flushSvgTextFits(); } };
+
+// 两套快照。opts.width:按这个宽度重画再取(报告用)。另一套在 try 里做,finally 一定切回原主题并当场重画(出任何错都不留在另一套上)
+export function captureChartVariants(root, opts){
 	const tips = [];
 	const tipIdx = new Map();
 	const defaults = makeDefaultStyles();
@@ -543,7 +621,12 @@ export function captureChartVariants(root){
 	freeze.setAttribute('data-horosa-export-freeze', '');
 	freeze.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
 	(document.head || document.documentElement).appendChild(freeze);
+	const layer = isHidden(root) && typeof root.closest === 'function' ? root.closest(`[${FIGURE_LAYER_ATTR}]`) : null;
+	if(layer){ layer.setAttribute(FIGURE_SHOWN_ATTR, ''); }
+	let unshrink = shrinkCanvas(root, opts && opts.width);
+	root.setAttribute(FIGURE_TAKING_ATTR, '');
 	try{
+		if(unshrink){ redrawForSnapshot(root); }
 		variants[cur] = snapshotVariant(root, cur === APPEARANCE_DARK ? 'd' : 'l', ctx);
 		const prevHtml = document.documentElement.getAttribute(APPEARANCE_ATTR);
 		const prevBody = document.body ? document.body.getAttribute(APPEARANCE_ATTR) : null;
@@ -565,10 +648,14 @@ export function captureChartVariants(root){
 			if(document.body){
 				if(prevBody === null){ document.body.removeAttribute(APPEARANCE_ATTR); }else{ document.body.setAttribute(APPEARANCE_ATTR, prevBody); }
 			}
+			if(unshrink){ unshrink(); unshrink = null; }
 			redrawChartsNowForExport(ReactDOM.flushSync);
 		}
 		vars[cur] = readThemeVars(tipCssVars(tips));   // 已切回原主题
 	}finally{
+		if(unshrink){ unshrink(); redrawChartsNowForExport(ReactDOM.flushSync); }   // 第一套就没取成:画布照样放回原大
+		if(layer){ layer.removeAttribute(FIGURE_SHOWN_ATTR); }
+		root.removeAttribute(FIGURE_TAKING_ATTR);
 		// 先让切回来的样式在冻结状态下落定,再解冻:否则下一帧会从另一套的颜色过渡回来(按钮闪一下)
 		try{ void document.documentElement.offsetHeight; }catch(_){ /* 量不了也照样解冻 */ }
 		freeze.remove();
@@ -633,7 +720,7 @@ addEventListener('resize',fit);fit();
 
 export function buildChartHtmlDocument(capture, { title, fontCss = '', exportedAt = new Date() } = {}){
 	const mode = currentScriptMode();
-	const lang = mode === UI_EN ? 'en' : (mode === SCRIPT_HANT ? 'zh-Hant' : 'zh-Hans');
+	const lang = mode === UI_EN ? 'en' : (mode === UI_JA ? 'ja' : (mode === SCRIPT_HANT ? 'zh-Hant' : 'zh-Hans'));
 	const cur = capture.current;
 	const light = capture.variants[APPEARANCE_LIGHT];
 	const dark = capture.variants[APPEARANCE_DARK];
@@ -711,8 +798,8 @@ ${chartCss}`;
 <div class="hx-page">
 <header class="hx-head"><div><h1>${escapeHtml(heading)}</h1><span class="hx-brand">${escapeHtml(brand)}</span></div>${themeSwitch}</header>
 <main id="hx-stage">${lightMarkup}${darkMarkup}</main>
-${hasTips ? `<p class="hx-hint">${escapeHtml(t('悬停或点按盘上的字,看它的说明。'))}</p>` : ''}
-<footer class="hx-foot"><span>${escapeHtml(brand)} · ${escapeHtml(stamp)}</span><span>${escapeHtml(t('本文件不联网,可以离线打开、转发。'))}</span></footer>
+${hasTips ? `<p class="hx-hint">${escapeHtml(t('悬停或点按盘上的字，看它的说明。'))}</p>` : ''}
+<footer class="hx-foot"><span>${escapeHtml(brand)} · ${escapeHtml(stamp)}</span><span>${escapeHtml(t('本文件不联网，可以离线打开、转发。'))}</span></footer>
 </div>
 ${hasTips ? `<div id="hx-tip" role="dialog" aria-label="${escapeHtml(t('盘面说明'))}" hidden><button type="button" class="hx-tip-close" aria-label="${escapeHtml(t('关闭'))}">×</button><div class="hx-tip-body"></div></div>` : ''}
 <script type="application/json" id="hx-tips">${tipsJson}</script>
@@ -735,7 +822,7 @@ export async function buildInteractiveChartHtml({ title, root } = {}){
 	let target = root || findChartExportRoot();
 	if(!target){ return null; }
 	let fontCss = '';
-	try{ fontCss = await buildScreenshotFontEmbedCSS(); }catch(_){ fontCss = ''; }
+	try{ fontCss = await screenshotFontEmbedCssForMode(); }catch(_){ fontCss = ''; }   // 日文档另带日本字形别名(页内正文写死苹方)
 	// 第一次导出要抓字体,等的这段时间盘可能重画换了节点:取快照前再认一次
 	if(!target.isConnected){ target = root ? null : findChartExportRoot(); }
 	if(!target){ return null; }

@@ -5,7 +5,7 @@
 // 随机求签 = 真随机:种子是一段「真随机记录」(utils/trueRandom.js),落签与每一掷都按固定次序从记录里读(entropyTape),
 // 重开签例是回放这条记录,不经伪随机数发生器。手动 / 时间种子是确定性起法:sha256(seed)→mulberry32,同种子同结果。
 // 签一落定就冻结:存档存的是签号与求签经过,重开 / 无头重算只回放,绝不重求。
-import * as forge from 'node-forge';
+import forge from '../../../utils/forgeLite';
 import { isEntropySeed, newEntropySeed } from '../../../utils/trueRandom';
 import { entropyReader } from '../../../utils/entropyTape';
 
@@ -26,9 +26,9 @@ export function jiaoNeed(mode){
 
 // 一掷的结果:两片各自平面朝上(true)或凸面朝上(false)
 export const JIAO_FACES = Object.freeze({
-	sheng: { label: '圣筊', tip: '一平一凸,神明允可' },
-	xiao: { label: '笑筊', tip: '两平面朝上,神明笑而不答' },
-	yin: { label: '阴筊', tip: '两凸面朝上,神明不允' },
+	sheng: { label: '圣筊', tip: '一平一凸，神明允可' },
+	xiao: { label: '笑筊', tip: '两平面朝上，神明笑而不答' },
+	yin: { label: '阴筊', tip: '两凸面朝上，神明不允' },
 });
 export function jiaoOf(a, b){
 	if(a !== b){ return 'sheng'; }
@@ -119,6 +119,6 @@ export function roundsSummary(rounds, cnNo){
 	const last = rs[rs.length - 1];
 	const noText = typeof cnNo === 'function' ? cnNo(last.no) : `第${last.no}签`;
 	const throwsText = last.throws.map((f)=>(JIAO_FACES[f] ? JIAO_FACES[f].label : f)).join(' ');
-	const head = rs.length > 1 ? `第 ${rs.length} 轮得${noText}(前 ${rs.length - 1} 轮未得圣筊,签放回重求)` : `得${noText}`;
-	return throwsText ? `${head} · 掷筊:${throwsText}` : head;
+	const head = rs.length > 1 ? `第 ${rs.length} 轮得${noText}(前 ${rs.length - 1} 轮未得圣筊，签放回重求)` : `得${noText}`;
+	return throwsText ? `${head} · 掷筊：${throwsText}` : head;
 }

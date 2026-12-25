@@ -1,5 +1,6 @@
 import { XQSideNote } from '../xq-ui';
-import { Component, Fragment } from 'react';
+import { jieqiDeltaText } from '../../utils/jieqiDelta';
+import { Component } from 'react';
 import { leapPrefix } from '../../utils/lunarText';
 import { BaZiMsg } from '../../msg/bazimsg';
 import { calcFlowShenSha, filterShenShaByGroups } from '../../utils/baziShenShaLocal';
@@ -78,7 +79,7 @@ class BaZiAppInfoPanel extends Component{
 					{infoPair('生肖', shengXiao)}
 					{infoPair('真太阳时', solarTime)}
 					{infoPair('计算基准', timeAlgNames[timeAlgVal] || '真太阳时')}
-					{infoPair('节气', nongli.jiedelta)}
+					{infoPair('节气', jieqiDeltaText(nongli))}
 					{infoPair('起运', bazi.directInfo)}
 					{infoPair('交运', bazi.directTime)}
 				</div>
@@ -211,7 +212,6 @@ class BaZiAppInfoPanel extends Component{
 								</div>
 							);
 						})}
-						<div className="horosa-bazi-yong-foot">各派取用可异，主用派置顶高亮。鼠标悬停看依据。</div>
 					</div>
 				) : null}
 				{Array.isArray(gy.bianGe) && gy.bianGe.length ? (
@@ -334,11 +334,10 @@ class BaZiAppInfoPanel extends Component{
 						const zhi = pzhi(p);
 						if(!gan && !zhi){ return null; }
 						const gods = filterShenShaByGroups(calcFlowShenSha(four, gan, zhi, { tianyiSchool: this.props.tianyiSchool }), this.props.shenshaGroups);
-						return <p key={label}><span className="horosa-bazi-flow-key">{label}<b>{gan}{zhi}</b></span><span className="horosa-bazi-flow-gods">{gods.length ? gods.map((g, i)=>(
-							// 逐个神煞一段,鼠标停上去看白话一句
-							<Fragment key={g}>{i ? '、' : null}<span title={baziShenshaPlain(g) || undefined}>{g}</span></Fragment>
-						)) : '—'}</span></p>;
-					}) : <p className="horosa-bazi-flow-empty">在下方大运/流年/流月/流日栏点选，查看其神煞。</p>}
+						return <p key={label}><span className="horosa-bazi-flow-key" data-horosa-i18n="flowkey bazi">{label}<b>{gan}{zhi}</b></span><span className="horosa-bazi-flow-gods">{gods.length
+							? gods.map((g)=><span key={g} title={baziShenshaPlain(g) || undefined}>{g}</span>)   // 逐个神煞一段,鼠标停上去看白话一句
+							: '—'}</span></p>;
+					}) : <p className="horosa-bazi-flow-empty">还没选大运 / 流年 / 流月 / 流日</p>}
 				</div>
 			</section>
 		);

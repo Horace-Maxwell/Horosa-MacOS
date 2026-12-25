@@ -3,6 +3,9 @@ import { wrapperPropsEqual } from '../../utils/chartUpdateGuard';
 
 import { XQTabs as Tabs, XQSpin } from '../xq-ui';
 import { randomStr } from '../../utils/helper';
+import QuickDockBar from '../common/QuickDockBar';
+import { CNYIBU_SUBTABS } from '../../constants/SubTabRegistry';
+import { switchSubTab } from '../../utils/subTabSwitch';
 // 十子技法组件级 lazy(照下方 guice 四件既有范式):进「卜·其他」只拉壳+当前子页,
 // 其余子页首次点击才拉(idle 预取与悬停预取照旧);ref 经 React.lazy 透传,dock 判空自动降级。
 const SuZhanMain = React.lazy(() => import(/* webpackChunkName: "suzhan-main" */ '../suzhan/SuZhanMain'));
@@ -23,8 +26,6 @@ const XiaoChengTuMain = React.lazy(() => import(/* webpackChunkName: "xiaochengt
 const FeiGongMain = React.lazy(() => import(/* webpackChunkName: "feigong-main" */ '../feigong/FeiGongMain'));
 const LingQiMain = React.lazy(() => import(/* webpackChunkName: "lingqi-main" */ '../lingqi/LingQiMain'));
 const LingQianMain = React.lazy(() => import(/* webpackChunkName: "lingqian-main" */ '../lingqian/LingQianMain'));
-import QuickDockBar from '../common/QuickDockBar';
-import { CNYIBU_SUBTABS } from '../../constants/SubTabRegistry';
 
 
 const TabPane = Tabs.TabPane;
@@ -151,20 +152,10 @@ class CnYiBuMain extends Component{
 	changeTab(key){
 		setRuntimeCnYiBuTab(key);
 		let hook = this.state.hook;
-		this.setState({
-			currentTab: key,
-		}, ()=>{
+		switchSubTab(this, key, ()=>{
 			if(hook[key].fun){
 				hook[key].fun(this.props.fields, this.props.chart);
 			}
-			if(this.props.dispatch){
-				this.props.dispatch({
-					type: 'astro/save',
-					payload: {
-						currentSubTab: key,
-					}
-				});
-			}	
 		});
 	}
 

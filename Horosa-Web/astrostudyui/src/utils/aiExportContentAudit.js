@@ -94,7 +94,7 @@ export const AI_EXPORT_CONTENT_AUDIT = {
 	shenyishu: { at: 'v56', t1: 'ok:透传', t2: 'ok', t3: 'ok', t5: 'ok', note: 'classics 豁免' },
 	huangji: { at: 'v56', t1: 'ok:透传+心易全文已入', t2: 'ok', t3: 'ok', t5: 'ok', note: '事盘源起盘方式自声明(M-4)' },
 	/* ── 卜术族 ── */
-	sixyao: { at: 'v56', t1: 'ok', t2: 'gap:逐爻岁破日破+次用神+取用说明', t3: 'gap:关联卦三卡(伏/综/错完整装卦)', t5: 'exempt:techSegSlicer 同源', note: '' },
+	sixyao: { at: 'v72', t1: 'ok', t2: 'ok:逐爻岁破日破、次用神、取用说明已入', t3: 'ok:关联卦已入;梅花三段(体用 / 断语 / 应期)随卦恒出', t5: 'exempt:techSegSlicer 同源', note: '梅花类象大表是参考资料,不进快照(AI 可经 get_reference 查)' },
 	tongshefa: { at: 'v56', t1: 'ok', t2: 'ok', t3: 'gap:爻位取纳判语+取舍总览([爻位]候选段)', t5: 'exempt:无第二 GT 口径(techSegSlicer 同源切片或通用兜底)', note: '三界tab=静态教义低优' },
 	liureng: { at: 'v56', t1: 'gap:三传递生递克关系+逐传空禄马徽记(抽纯函数双供)', t2: 'ok', t3: 'ok:31段极全', t5: 'exempt:无第二 GT 口径(techSegSlicer 同源切片或通用兜底)', note: '' },
 	jinkou: { at: 'v56', t1: 'ok', t2: 'fixed:地支关系说明句+四位类象行', t3: 'gap:参考页八步/赋文两块古籍层(默认关段候选)', t5: 'exempt:无第二 GT 口径(techSegSlicer 同源切片或通用兜底)', note: '' },

@@ -9,10 +9,12 @@
 // 对照来源(先查先得):该页分区(手写 enCatalog.SCOPED → 生成 en/scoped.json)→ 全站(手写 enCatalog.PHRASES → 生成 en/phrases.json)
 // → 帮助手册(en/help.json,量大,单独一块:打开英文档后由 scriptMode 后台加载、setHelpTable 交进来,到之前查不到就保持原文)。
 // en/*.json 是生成物,不手改。
-import { PHRASES, PATTERNS, PATTERN_MISS, SCOPED, TEMPLATES, TPL_MAPS, WEST_PLANET_CHARS, WEST_PLANET_PAGES, ELEMENT_PAGES, ELEMENT_CHARS } from './enCatalog';
+import { PHRASES, PATTERNS, SKY_PATTERNS, PATTERN_MISS, SCOPED, TEMPLATES, TPL_MAPS, WEST_PLANET_CHARS, WEST_PLANET_PAGES, ELEMENT_PAGES, ELEMENT_CHARS } from './enCatalog';
 import { BOARD_SCOPE, GLYPH_PAGES, GLYPH_SCOPE, glyphTextEn } from './enGlyphText';
 import { yearSpanEn } from './catalog/common';
 import { enT2s } from './enT2s';
+import { foldedOf } from './foldedKeys';
+import { byMarkWidth } from './markWidth';
 import { heluoEn } from './enHeluo';
 import { shaoziKeyEn } from './enShaoziKeys';
 import { vedicCondEn } from './enVedicCond';
@@ -83,22 +85,17 @@ let curScopes = [];
 const ZERI_PLAIN = new Set(['占时地支', '日落', '月落', '日速', '月速', '日柱说明', '月将换将', '水土同宫（默认）', '水土同宫(默认)', '水平']);
 const STAR_STATE = /^[金木水火土][庙旺平落陷弱]$/;
 const ZERI_COND_FIRST = new Set(['利主', '利客']);
-// 对照的键是繁体(后端原文本来就是繁体)、页面上同一段字却是简体时,原样对不上:按「键折成简体」再查一次。
-// 每张表各建一份「折简体的键 → 译文」索引(只收键里有繁体字、且同表没有简体键的条目;首次用到时建),同一张表里原样命中仍优先。
-// 典籍页的书名、作者留原字,不走这一步(同 toEn 的繁体重查)
-const foldIndex = new WeakMap();
-function foldedOf(tbl){
-	let m = foldIndex.get(tbl);
-	if(!m){
-		m = new Map();
-		Object.keys(tbl).forEach((k)=>{ const f = enT2s(k); if(f !== k && !HAS.call(tbl, f) && !m.has(f)){ m.set(f, tbl[k]); } });
-		foldIndex.set(tbl, m);
-	}
-	return m;
+function enterScopes(scopes, inHelp){
+	scopeTables = [];
+	scopes.forEach((sc)=>[SCOPED, GEN_SCOPED, EXTRA_SCOPED].forEach((t)=>{ if(HAS.call(t, sc)){ scopeTables.push(t[sc]); } }));
+	curScope = scopes[0];
+	curScopes = scopes;
+	curHelp = !!inHelp;
 }
 function exact(core){
 	if(curHelp && HAS.call(HELP_JOINERS, core)){ return HELP_JOINERS[core]; }
 	// 先整轮原样查(各分区 → 全站 → 手册,与原先同一先后),都没有才整轮按「键折成简体」再查一遍:
+	// 典籍页的书名、作者留原字,不折(同 toEn 的繁体重查)。
 	// 不让某一页的繁体键(灵棋「太陽 = Greater Yang」)抢在全站简体原样键(太阳 = Sun)前面
 	const tables = scopeTables.concat([PHRASES, GEN_PHRASES, EXTRA_PHRASES]);
 	for(let i = 0; i < tables.length; i += 1){
@@ -113,7 +110,16 @@ function exact(core){
 		if(folded === undefined){ folded = enT2s(core); }
 		if(m.has(folded)){ return m.get(folded); }
 	}
-	return undefined;
+	const all = tables.concat([HELP]);
+	const wide = byMarkWidth(core, all);
+	if(wide !== undefined){ return wide; }
+	const simp = enT2s(core);
+	if(simp === core){ return undefined; }
+	// 原文是繁体、译文收在简体写法下:照简体写法查(日文档同)。单字不查 —— 後 / 后、發 / 髮 折成同一个字
+	if(core.length > 1){
+		for(let i = 0; i < all.length; i += 1){ if(HAS.call(all[i], simp)){ return all[i][simp]; } }
+	}
+	return byMarkWidth(simp, all);
 }
 
 // 最后一道:本页没有、但别的页面分区里有、而且各页译法一致的词(「夫妻」「小运」):照那个译法用,不留中文。
@@ -143,13 +149,15 @@ function anywhere(core){
 	return v === null ? undefined : v;
 }
 
-function byPattern(core){
-	for(let i = 0; i < PATTERNS.length; i += 1){
-		const [re, to, only] = PATTERNS[i];
+// whole:只认从头到尾整条命中的写法(并列整句里带全角标点的一条用:只配上中间一段的写法会把其余的字丢掉)
+function byPattern(core, whole, list = PATTERNS){
+	for(let i = 0; i < list.length; i += 1){
+		const [re, to, only] = list[i];
 		// 第三项 = 只在这些页面分区里用(同一个字在别页另有所指:印占的「火」是火星、塔罗的「火」是火元素)
 		if(only && !only.some((sc)=>curScopes.indexOf(sc) >= 0)){ continue; }
 		const m = core.match(re);
 		if(!m){ continue; }
+		if(whole && (m.index !== 0 || m[0].length !== core.length)){ continue; }
 		let out;
 		try{
 			out = typeof to === 'function' ? to(m, translatePiece) : core.replace(re, to);
@@ -205,7 +213,11 @@ let templateIndex = null;   // 汉字 → 含这个字的句式(每条只挂在�
 const GZ_PY = { 甲: 'Jia', 乙: 'Yi', 丙: 'Bing', 丁: 'Ding', 戊: 'Wu', 己: 'Ji', 庚: 'Geng', 辛: 'Xin', 壬: 'Ren', 癸: 'Gui', 子: 'Zi', 丑: 'Chou', 寅: 'Yin', 卯: 'Mao', 辰: 'Chen', 巳: 'Si', 午: 'Wu', 未: 'Wei', 申: 'Shen', 酉: 'You', 戌: 'Xu', 亥: 'Hai' };
 function templateSlot(x, map){
 	const v = x.trim();
-	// {名|raw}:用户起的名字、文件名、报错原文 —— 对照里有就译,没有就照写,不让整句因此退回中文
+	// {名|keep}:用户起的名字(命盘 / 事盘 / 断语 / 资料)—— 一律照原样写,不查对照(叫「财运」的事盘不该变成 Wealth)
+	if(map === 'keep'){ return v; }
+	// {名|names}:几个用户起的名字并列(「甲」、「乙」 等 5 个)—— 名字照原样,连接的字按英文写
+	if(map === 'names'){ return v.replace(/「([^「」]*)」/g, '“$1”').replace(/”、“/g, '”, “').replace(/ ?等 (\d+) 个$/, ' and more ($1 in all)'); }
+	// {名|raw}:文件名、报错原文、多半在对照里的片段 —— 对照里有就译,没有就照写,不让整句因此退回中文
 	if(map === 'raw'){ const r = templateSlot(x); return r === undefined ? v : r; }
 	if(map){ return HAS.call(TPL_MAPS, map) && HAS.call(TPL_MAPS[map], v) ? TPL_MAPS[map][v] : (CJK.test(v) ? undefined : v); }
 	if(!CJK.test(x)){ return /、/.test(x) ? x.replace(/\s*、\s*/g, ', ') : x; }
@@ -231,6 +243,42 @@ function templateSlot(x, map){
 	// 「初传未」「本命午」:槽里单独一个干支,写拼音
 	return HAS.call(GZ_PY, v) ? GZ_PY[v] : undefined;
 }
+// 「A；B」几条用全角分号连起来的整句(导入报错清单、多条提示):每条各按整条对照 / 句式译,条条都对上才整句换
+// (与句式槽里的并列同口径;日文档同样逐条译)。有一条对不上 → undefined,照旧往下切段
+const FULLWIDTH_PUNCT = /[\u3000-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]/;
+function exactWhole(it){
+	const e = exact(it);
+	if(e !== undefined){ return e; }
+	if(it.length >= 6 && /[㐀-鿿]$/.test(it)){
+		const p = exact(`${it}。`);
+		if(typeof p === 'string'){ return p.replace(/\.$/, ''); }
+	}
+	// 带变量的整条写法(六壬「法一：日干临日支（…）」这类由代码拼出、按页登记的句式):整条命中、译文里不再有中文与全角标点才算
+	if(inFlight.has(it)){ return undefined; }
+	inFlight.add(it);
+	try{
+		const w = byPattern(it, true);
+		return typeof w === 'string' && !CJK.test(w) && !FULLWIDTH_PUNCT.test(w) ? w : undefined;
+	}finally{ inFlight.delete(it); }
+}
+// 「0.553度；平均」是一项读数,不是并列的两句:整条照句式译
+const SPEED_LINE = /^-?[\d.]+度(?:；逆行)?；(?:平均|慢速|快速|停滞)$/;
+function byClauses(core){
+	if(core.indexOf('；') < 0){ return undefined; }
+	if(SPEED_LINE.test(core)){ return byPattern(core, true); }
+	const parts = core.split(/\s*；\s*/);
+	if(parts.length < 2){ return undefined; }
+	// 条里有全角标点(「，」「。」「：」「（」…)的只认对照表整条命中:拿去配句式会跨逗号错配、句尾全角句号也会原样留下;
+	// 半角标点的整句(导入报错之类)照常按整条对照 / 句式译。条条都对上才整句换,否则照旧往下切段
+	const tr = parts.map((it)=>{
+		if(!it || !CJK.test(it)){ return FULLWIDTH_PUNCT.test(it || '') ? undefined : it; }   // 「（3）」「12：30」这类全角标点交给切段换
+		if(FULLWIDTH_PUNCT.test(it)){ return exactWhole(it); }
+		const t = translatePiece(it);
+		return typeof t === 'string' && FULLWIDTH_PUNCT.test(t) ? undefined : t;
+	});
+	if(!tr.every((t)=>typeof t === 'string' && !CJK.test(t))){ return undefined; }
+	return tr.map((t)=>t.replace(/\s+/g, ' ').trim()).join('; ').replace(/;\s*$/, ';');
+}
 // 只写死一个汉字的句式(「行{0}」「{0}位」)几乎什么都配得上:槽里有中文时只认整条对照(或并列的整条),
 // 不再往下套句式 / 切段 —— 否则「行运时间」会被读成「行」+「运时间」
 const REL_CHAR = /[冲沖合刑害破克生会會拱夹夾击擊化]/;
@@ -252,10 +300,9 @@ function looseSlot(x, lit){
 function buildTemplateIndex(){
 	// 手写的排在生成的前面;同一句式手写优先
 	const seen = new Set();
-	const rows = [...TEMPLATES, ...GEN_TEMPLATES].filter(([zh])=>!seen.has(zh) && seen.add(zh));
-	// 附加对照里的同一句式只在另有适用页时并存(各自认自己的页)
-	const scopeOf = new Map(rows.map(([zh, , only])=>[zh, only]));
-	EXTRA_TEMPLATES.forEach((r)=>{ if(!scopeOf.has(r[0]) || (scopeOf.get(r[0]) && r[2])){ rows.push(r); } });
+	// 限定了页面的句式与别处的同一句式并存(各自认自己的页);不限定的只留先写的那条
+	const fresh = ([zh, , only])=>{ const k = only ? `${zh}\u0000${only.join(' ')}` : zh; return !seen.has(k) && !!seen.add(k); };
+	const rows = [...TEMPLATES, ...GEN_TEMPLATES, ...EXTRA_TEMPLATES].filter(fresh);
 	// 写死的字越多越先试:宽的句式(「月 {0} {1}」)不抢具体的(「月 接下来会 {0}（{1}）」);一样多的按书写顺序
 	const bare = (zh)=>zh.replace(/\{[^}]*\}|\s/g, '');
 	const hanOf = (t)=>[...new Set([...t].filter((ch)=>CJK.test(ch)))];
@@ -285,16 +332,18 @@ function slotsMisfit(t, m){
 	if(COUNT_TPL.test(t.zh) && last && !COUNT_SLOT.test(last)){ return true; }
 	return t.few && m.slice(1).some((v)=>v && CJK.test(v) && SENTENCE_SLOT.test(v));
 }
-function byTemplate(core){
+// semiOnly:只用本身就写着「；」的整句模板(手写的并列整句译文),不让别的模板的槽跨分号吞句
+function byTemplate(core, semiOnly){
 	if(core.length > TPL_CORE_MAX){ return undefined; }
 	if(!templateIndex){ templateIndex = buildTemplateIndex(); }
 	const cand = [];
 	new Set(core).forEach((ch)=>{ const l = templateIndex.get(ch); if(l){ cand.push(...l); } });
 	if(!cand.length){ return undefined; }
-	cand.sort((x, y)=>y.w - x.w || x.i - y.i);
+	cand.sort((x, y)=>y.w - x.w || (y.only ? 1 : 0) - (x.only ? 1 : 0) || x.i - y.i);   // 写死的字一样多:本页专用的先于全站的
 	for(let i = 0; i < cand.length; i += 1){
 		const t = cand[i];
 		if(t.only && !t.only.some((sc)=>curScopes.indexOf(sc) >= 0)){ continue; }
+		if(semiOnly && t.zh.indexOf('；') < 0){ continue; }
 		if(!hasLiterals(core, t.lits)){ continue; }
 		if(!t.re){ Object.assign(t, compileTemplate(t.zh)); }
 		const m = core.match(t.re);
@@ -337,6 +386,13 @@ function translatePiece(core){
 			const b = baziLineEn(core, translatePiece);
 			if(b !== undefined){ return b; }
 		}
+		// 卜卦 / 择日 / 太乙的整行写法排在句式前面:这些行里的顿号、「与」「、」会被宽的句式从中间切开
+		const s = byPattern(core, true, SKY_PATTERNS);
+		if(s !== undefined){ return s; }
+		// 这些行写法按简体写;原文是繁体的折成简体再套一次(典籍页留原字,不折)
+		const simp = curScopes.indexOf('dianji') < 0 ? enT2s(core) : core;
+		const f = simp !== core ? byPattern(simp, true, SKY_PATTERNS) : undefined;
+		if(f !== undefined){ return f; }
 		const t = byTemplate(core);
 		if(t !== undefined){ return t; }
 		const p = byPattern(core);
@@ -348,6 +404,26 @@ function punct(sep){
 	const t = sep.trim();
 	if(!t){ return sep; }
 	return HAS.call(PUNCT, t) ? PUNCT[t] : sep;
+}
+
+// 几句话连着写、整段没有现成译文时:一句一句译(整条对照 / 整句模板 / 句式),每一句都译全才用。
+// 先于按标点切段 —— 切段只认逗号之间的碎块,带取值的整句(「约主旬内应。」)夹在别的句子中间就对不上。
+// 引号、括号跨句的不拆
+const PAIRED = [['「', '」'], ['『', '』'], ['（', '）'], ['(', ')'], ['《', '》'], ['“', '”'], ['【', '】']];
+const countOf = (t, c)=>t.split(c).length - 1;
+function bySentences(core){
+	if(core.indexOf('。') < 0 || core.indexOf('。') === core.length - 1 || core.indexOf('\n') >= 0){ return undefined; }
+	const parts = (core.match(/[^。！？]+[。！？]*\s*/g) || []).map((x)=>x.trim()).filter(Boolean);
+	if(parts.length < 2 || parts.some((x)=>PAIRED.some(([a, b])=>countOf(x, a) !== countOf(x, b)))){ return undefined; }
+	const tr = [];
+	for(let i = 0; i < parts.length; i += 1){
+		const p = parts[i];
+		let t = CJK.test(p) ? translatePiece(p) : (FULLWIDTH_PUNCT.test(p) ? undefined : p);
+		if(t === undefined && /。$/.test(p)){ const bare = translatePiece(p.slice(0, -1)); t = typeof bare === 'string' && bare ? `${bare}.` : undefined; }
+		if(typeof t !== 'string' || !t || CJK.test(t)){ return undefined; }
+		tr.push(t.trim());
+	}
+	return tr.join(' ').replace(/ {2,}/g, ' ');
 }
 
 // 切段时一次最多并几段(段与分隔符各占一位,取偶数)
@@ -385,10 +461,18 @@ function bySegments(core){
 			const tail = j + 1 < parts.length && /^\s*[）)」】》]/.test(parts[j + 1]) ? parts[j + 1].trim() : '';   // 整条以收尾括号 / 引号结束(「或作「不专」」)
 			const whole = tail ? exact(span + tail) : undefined;
 			if(typeof whole === 'string'){ t = whole; to = j + 1; break; }
+			// 词条自带句尾标点、后面还接着别的(「……控制。 · 流派默认」):连标点一起试,标点后的空格留着
+			const stop = parts[j + 1] && /^[。！？]/.test(parts[j + 1]) ? parts[j + 1] : '';
+			const full = stop ? exact(span + stop[0]) : undefined;
+			if(typeof full === 'string'){ t = full + stop.slice(1); to = j + 1; break; }
 			const e = exact(span);
 			if(typeof e === 'string'){ t = e; to = j; break; }
 		}
-		if(t === undefined){ t = translatePiece(p); }
+		if(t === undefined){
+			// 「第二宫 , 第十一宫」:逗号两边留着空格,按去掉空格的那个词译,空格放回原处
+			const bare = p.trim(); const b = bare !== p ? translatePiece(bare) : undefined;
+			t = typeof b === 'string' ? p.replace(bare, ()=>b) : translatePiece(p);
+		}
 		if(t === undefined){ pending.push(p); out.push(p); continue; }
 		out.push(t);
 		i = to;
@@ -482,7 +566,8 @@ function elementNode(core, scopes){
 	return core.replace(/\s*[、，,]\s*/g, ', ').replace(/\s*([·/])\s*/g, ' $1 ').replace(/[木火土金水]/g, (c)=>ELEMENT_CHARS[c]);
 }
 function westPlanetNode(core, scopes){
-	if(!scopes.length || WEST_PLANET_PAGES.indexOf(scopes[0]) < 0){ return undefined; }
+	const page = scopes[0] === 'ctl' ? scopes[1] : scopes[0];   // 按钮的分区在前,看它所在的页
+	if(WEST_PLANET_PAGES.indexOf(page) < 0){ return undefined; }
 	if(WEST_PLANET_RUN.test(core) && core !== '月日' && new Set(core).size === core.length){
 		return [...core].map((c)=>WEST_PLANET_CHARS[c]).join(', ');
 	}
@@ -514,8 +599,12 @@ function tidySeams(out, core){
 	const kept = (t)=>core.indexOf(t) >= 0;
 	if(/[㐀-鿿)）」][(（]/.test(core)){ o = o.replace(/([A-Za-z0-9.]*[A-Za-z0-9)"”])\((?!s\))/g, (m, w)=>(kept(m) ? m : `${w} (`)); }
 	if(/[)）][㐀-鿿「]/.test(core)){ o = o.replace(/\)(["“]?[A-Za-z0-9]+)/g, (m, w)=>(kept(m) ? m : `) ${w}`)); }
-	if(/[㐀-鿿)）」]:\S/.test(core)){ o = o.replace(/([A-Za-z)"”]):(?=[A-Za-z0-9(+\-−—"“])/g, '$1: '); }
-	if(/[㐀-鿿)）」][,;]\S/.test(core)){ o = o.replace(/([A-Za-z)"”])([,;])(?=[A-Za-z0-9("“])/g, (m, a, b, at, all)=>(kept(all.slice(Math.max(0, at - 1), at + 4)) ? m : `${a}${b} `)); }
+	if(/[㐀-鿿)）」][:：]\S/.test(core)){ o = o.replace(/([A-Za-z)"”]):(?=[A-Za-z0-9(+\-−—"“])/g, '$1: '); }
+	if(/[㐀-鿿)）」][,;，；]\S/.test(core)){ o = o.replace(/([A-Za-z)"”])([,;])(?=[A-Za-z0-9("“])/g, (m, a, b, at, all)=>(kept(all.slice(Math.max(0, at - 1), at + 4)) ? m : `${a}${b} `)); }
+	// 原文「丑·天厄」紧排的中点、「第7宫 · 外交」拼接时丢了左边空格的:英文一律两边各一格
+	if(/[㐀-鿿)）」]·[㐀-鿿(（「]/.test(core)){ o = o.replace(/([A-Za-z0-9)"”])·(?=[A-Za-z0-9("“])/g, (m, a, at, all)=>(kept(all.slice(Math.max(0, at - 1), at + 3)) ? m : `${a} · `)); }
+	if(/ · /.test(core)){ o = o.replace(/(\S)· /g, '$1 · '); }
+	if(/ [,，]/.test(core)){ o = o.replace(/(\S) +,/g, '$1,'); }
 	if(/[「“]/.test(core)){ o = tidyQuotes(o); }
 	if(/[)）][—–]/.test(core)){ o = o.replace(/\)(?=[—–])/g, ') '); }
 	if(/[)）]\/ \S/.test(core)){ o = o.replace(/\)\/ (?=\S)/g, ') / '); }
@@ -532,10 +621,21 @@ function dedupeGloss(out, core){
 }
 
 // 数目是 1 时量词用单数(「{0} 枚」→「1 piece」)。只认独立的数:串首、或标点 / 分隔点之后 —— 「House 1 planets」里的 1 是序号,不动
-const PLURAL_ONE = /(^|[(,;:·—|]\s*|\d [a-z]+ in )1 (pieces|items|backs|cards|lines|layers|times|charts|records|matches|hits|points|days|years|months|weeks|hours|minutes|signs|stars|planets|results|rows|cases|entries|groups|steps|coins|names|characters|paragraphs|books|messages|candidates|sections|places|rules|events|counterexamples|chars|tokens|rounds|yrs|chats|ranges|techniques|chapters|bars|periods|duplicates|intervals|moments|volumes|vols|images|models|combinations|figures|terms|settings|schemes|categories|highlights|notes|pages|passages|materials|conditions|files|works|sources|tags|excerpts|classics|titles|citations|aspects|conflicts|contacts|segments|samples|suggestions|notices|warnings|drafts|copies)(?![A-Za-z-])/g;
+const PLURAL_ONE = /(^|[(,;:·—|]\s*|\d [a-z]+ in )1 (pieces|items|time windows|backs|cards|lines|layers|times|charts|records|matches|hits|points|days|years|months|weeks|hours|minutes|signs|stars|planets|results|rows|cases|entries|groups|steps|coins|names|characters|paragraphs|books|messages|candidates|sections|places|rules|events|counterexamples|chars|tokens|rounds|yrs|chats|ranges|techniques|chapters|bars|periods|duplicates|intervals|moments|volumes|vols|images|models|combinations|figures|terms|settings|schemes|categories|highlights|notes|pages|passages|materials|conditions|files|works|sources|tags|excerpts|classics|titles|citations|aspects|conflicts|contacts|segments|samples|suggestions|notices|warnings|drafts|copies)(?![A-Za-z-])/g;
 const ONE_IRREG = { matches: 'match', entries: 'entry', categories: 'category', copies: 'copy' };
-function singularOne(t){
-	if(t.indexOf('1 ') < 0){ return t; }
+// 数据管理的句子里数目常在句中(「Exported 1 entries as CSV」「1 records were not imported」):只认这几个记录类名词,
+// 中间可隔一两个形容词,后面的 were / are / have 一起改;前一个词是序数的名字(「Part 1 lines」)就不动。
+// 前一个词用捕获组判,不用后行断言(旧 WebKit 不认,整个脚本解析失败)
+const COUNTED_ONE = /(^|[A-Za-z.]+ |[("“])1 ((?:(?:more|existing|old|older|oldest|archived|deleted|earlier|selected|unsupported|suspicious|damaged|invalid|gray|recent|run) ){0,2})(records|charts|cases|entries|items|lines|parts|versions|copies|books|files|places)(?![A-Za-z-])( (?:already )?(?:were|are|have|need|differ)(?![A-Za-z]))?/g;
+const ORDINAL_BEFORE = /^(?:House|Line|Part|Chapter|Section|Day|Step|Level|Round|Page|Vol\.|Volume|No\.|Layer|Row|Column|Palace|Ring|Tier|Stage|Table|Figure|Case|Chart|Version|Scheme|Group|Panel|Hexagram|Card|Item|Entry|Book) $/;
+const VERB_ONE = { were: 'was', are: 'is', have: 'has', need: 'needs', differ: 'differs' };
+function singularCounted(t){
+	return t.replace(COUNTED_ONE, (all, pre, adj, w, verb)=>(ORDINAL_BEFORE.test(pre) ? all
+		: `${pre}1 ${adj}${ONE_IRREG[w] || w.slice(0, -1)}${verb ? verb.replace(/[a-z]+$/, (v)=>VERB_ONE[v] || v) : ''}`));
+}
+function singularOne(t0){
+	if(t0.indexOf('1 ') < 0){ return t0; }
+	const t = singularCounted(t0);
 	const one = (s)=>s.replace(PLURAL_ONE, (x, pre, w)=>`${pre}1 ${ONE_IRREG[w] || w.slice(0, -1)}`);
 	// 页数缩写:1 页是「1 p.」,不是「1 pp.」
 	return one(one(t)).replace(/(^|[(,;:·—|]\s*)1 pp\./g, '$11 p.');   // 「1 place in 1 paragraphs」后一个接在前一个后面,一遍只认得到前一个
@@ -557,13 +657,7 @@ function toEnOnce(text, scope, inHelp){
 	// 破折号开头的补注(塔罗「——同为第 N 度——此牌为…」):破折号后面整段照常译,译全了在前面补一个英文破折号;
 	// 没译全的照旧走下面整串的路(漏译只记整串那一条)
 	const scopes = scope ? `${scope}`.split(/\s+/).filter(Boolean) : [];
-	const enterScope = ()=>{
-		scopeTables = [];
-		scopes.forEach((sc)=>[SCOPED, GEN_SCOPED, EXTRA_SCOPED].forEach((t)=>{ if(HAS.call(t, sc)){ scopeTables.push(t[sc]); } }));
-		curScope = scopes[0];
-		curScopes = scopes;
-		curHelp = !!inHelp;
-	};
+	const enterScope = ()=>enterScopes(scopes, inHelp);
 	enterScope();
 	// 整条(连破折号)已有现成译文的照现成的,只有整条对不上才拆掉破折号译后半段
 	const dash = core.match(/^(?:——|—)\s*(?=[㐀-鿿])([\s\S]+)$/);
@@ -589,12 +683,23 @@ function toEnOnce(text, scope, inHelp){
 				out = /^[金木水火土]弱$/.test(core) && scopes.indexOf('guolao') < 0 ? undefined : zeriCondEn(core, translatePiece, false, inQimen);
 			}
 		}
+		// 「A；B」并列整句(整句没有对照时):本身写着「；」的手写整句模板 / 八字判语整句拼法译全了就用它(择日昼盘 / 夜盘「喜乐宫」);
+		// 否则先逐条试——别的模板的槽会跨分号吞句(「命盘:2 条…无法解析；事盘:1 条…」只译出半截、「关联；映点」译成乱序)
+		if(out === undefined && core.indexOf('；') >= 0 && exact(core) === undefined){ out = byPattern(core, true, SKY_PATTERNS); }   // 卜卦 / 择日的整行里自带「；」:先按整行认
+		if(out === undefined && core.indexOf('；') >= 0 && exact(core) === undefined){
+			const full = (t)=>typeof t === 'string' && !CJK.test(t);
+			// 八字判语按整句拼法写的(「…；幸 …，破而有救」)先于整句模板(与 translatePiece 里同一先后)
+			let pre = scopes.indexOf('bazi') >= 0 && BAZI_LINE.test(core) ? baziLineEn(core, translatePiece) : undefined;
+			if(!full(pre)){ pre = byTemplate(core, true); }
+			out = full(pre) ? pre : byClauses(core);
+		}
 		if(out === undefined){ out = translatePiece(core); }
 		// 对照表的键在抽取时把空白串(含换行)收成一个空格:多行原文(模板字面量的说明段)按收拢后的整段再对一次,
 		// 免得整段译文在那里却退回逐段切词
 		if(out === undefined && /\s\s|[\t\n\r\f\v]/.test(core)){ out = translatePiece(core.replace(/\s+/g, ' ')); }
 		if(out === undefined){ out = byBilingual(core); }
 		if(out === undefined && core.indexOf('\n') >= 0){ out = byLines(core); }
+		if(out === undefined){ out = bySentences(core); }
 		if(out === undefined){ out = byLabel(core); }
 		if(out === undefined){ out = bySegments(core); }
 		if((out === undefined || out === null || CJK.test(out)) && zeriCond){
@@ -611,6 +716,8 @@ function toEnOnce(text, scope, inHelp){
 		if(out === undefined){ noteMiss(core); return s; }
 		out = dedupeGloss(out, core);
 		out = singularOne(tidySeams(out, core));
+		// 整串都译成英文了,槽里照写的全角括号 / 逗号(「（+2.99）」)也换成英文标点
+		if(!CJK.test(out) && FW_PUNCT.test(out)){ out = out.replace(FW_PUNCT_G, (c)=>PUNCT[c]).replace(/ {2,}/g, ' ').trim(); }
 		// 译成空(英文语序已在别处表达的句尾字):两侧空白只留一份,免得「☉  (庙)」
 		if(out === '' && lead && trail){ return lead; }
 		return `${lead}${out}${trail}`;
@@ -653,6 +760,20 @@ function toEnFolded(text, scope, inHelp){
 	dropMiss(src.trim()); partials.delete(src.trim());
 	return again;
 }
+// 只查整条:对照里收着这一整句(整段)的译文才给,不拆、不套句式。没有 → undefined
+toEn.whole = (text, scope)=>{
+	enterScopes(scope ? `${scope}`.split(/\s+/).filter(Boolean) : []);
+	try{ const v = exact(`${text || ''}`.trim()); return typeof v === 'string' && !CJK.test(v) ? v : undefined; }
+	finally{ enterScopes([]); }
+};
+// 带占位的句子原样取它的英文句式(「{0} 自 {1} 传光予 {2}」→「{0} translates light from {1} to {2}」):
+// 占位处要放图形、不能先填成字再译的地方用。本页分区登记的优先,再看不限页面的。没有 → undefined
+toEn.pattern = (zh, scope)=>{
+	const pages = scope ? `${scope}`.split(/\s+/).filter(Boolean) : [];
+	const same = [...TEMPLATES, ...GEN_TEMPLATES, ...EXTRA_TEMPLATES].filter((r)=>r[0] === zh);
+	const hit = same.find((r)=>r[2] && r[2].some((p)=>pages.indexOf(p) >= 0)) || same.find((r)=>!r[2]);
+	return hit && !CJK.test(hit[1]) ? hit[1] : undefined;
+};
 export function toEn(text, scope, inHelp){
 	if(missBuf){ return toEnFolded(text, scope, inHelp); }
 	missBuf = [];

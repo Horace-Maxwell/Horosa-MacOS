@@ -55,6 +55,9 @@ const FIT_MIN = 'data-fit-min';
 const FIT_SIZE0 = 'data-fit-size0';
 const FIT_TEXT = 'data-fit-text';
 const FIT_LAST = 'data-fit-last';
+// 同组同字号:一张表 / 一圈宫名里各条单独收字号会参差,同组的收成同一个字号(取各条放得下的最小者)
+const FIT_GROUP = 'data-fit-group';
+const FIT_OWN = 'data-fit-own';
 
 // 量完记下当时字号属性;下次再量时字号属性跟它不同 = 画的一方(React 改了 fontSize / d3 重设)改过字号 ——
 // 改过的字号才是新的「原字号」,不能复位回第一次见到的旧值(否则节点复用时字号锁死在首帧)
@@ -152,6 +155,32 @@ function runFits(items){
 			s.n.setAttribute('lengthAdjust', 'spacingAndGlyphs');
 		}
 	});
+	// ⑦ 同组的收成同一个字号:各条自己放得下的字号记在 FIT_OWN 上,这一批没动到的同组条目也一起比
+	const groups = new Map();
+	live.forEach((x)=>{
+		const g = x.n.getAttribute(FIT_GROUP);
+		if(!g){ return; }
+		x.n.setAttribute(FIT_OWN, x.n.getAttribute('font-size') || '');
+		const svg = x.n.ownerSVGElement;
+		if(!svg){ return; }
+		if(!groups.has(svg)){ groups.set(svg, new Set()); }
+		groups.get(svg).add(g);
+	});
+	groups.forEach((names, svg)=>{
+		const all = Array.from(svg.querySelectorAll('text[' + FIT_OWN + ']'));
+		names.forEach((g)=>{
+			const mates = all.filter((n)=>n.getAttribute(FIT_GROUP) === g);
+			const least = Math.min(...mates.map((n)=>parseFloat(n.getAttribute(FIT_OWN)) || Infinity));
+			if(!Number.isFinite(least)){ return; }
+			mates.forEach((n)=>{
+				if(parseFloat(n.getAttribute('font-size')) === least){ return; }
+				n.setAttribute('font-size', least);
+				// 自己收到底线时压过字距的,跟着整组收小后已放得下:不撤掉就把小字拉开来占满整条行宽
+				n.removeAttribute('textLength'); n.removeAttribute('lengthAdjust');
+				noteFitSize(n);
+			});
+		});
+	});
 	live.forEach((x)=>noteFitSize(x.n));
 }
 
@@ -217,7 +246,8 @@ if(typeof window !== 'undefined' && typeof window.addEventListener === 'function
 
 // 登记一个要「放不下就收字号」的 svg 单行字;真正的量与改在本轮同步代码结束后的微任务里统一做(见上)。
 // 返回是否登记上(没有 getComputedTextLength 的环境、行宽不正时不登记)
-export function fitSvgTextWidth(textNode, maxWidth, minFontSize = 8){
+// group:同一张 svg 里写同一个组名的各条收成同一个字号(不写 = 各收各的)
+export function fitSvgTextWidth(textNode, maxWidth, minFontSize = 8, group = ''){
 	if(!textNode || typeof textNode.getComputedTextLength !== 'function' || !(maxWidth > 0) || typeof textNode.setAttribute !== 'function'){
 		return false;
 	}
@@ -236,6 +266,7 @@ export function fitSvgTextWidth(textNode, maxWidth, minFontSize = 8){
 	}
 	textNode.setAttribute(FIT_W, maxWidth);
 	textNode.setAttribute(FIT_MIN, minFontSize);
+	if(group){ textNode.setAttribute(FIT_GROUP, group); }
 	scheduleRefit(textNode);
 	pendingFit.set(textNode, { reset: seen || !!(prev && prev.reset), maxW: maxWidth, min: minFontSize, size });
 	queueFitFlush();
@@ -243,10 +274,10 @@ export function fitSvgTextWidth(textNode, maxWidth, minFontSize = 8){
 }
 
 // React 里写死在 JSX 的 svg 单行字:ref={svgFitRef(行宽, 最小字号)} —— 挂上即登记(提交阶段结束后的微任务里量),界面文字改写后下一帧按原字号重量(见上)
-export function svgFitRef(maxWidth, minFontSize = 8){
+export function svgFitRef(maxWidth, minFontSize = 8, group = ''){
 	return (node)=>{
 		if(node){
-			fitSvgTextWidth(node, maxWidth, minFontSize);
+			fitSvgTextWidth(node, maxWidth, minFontSize, group);
 		}
 	};
 }

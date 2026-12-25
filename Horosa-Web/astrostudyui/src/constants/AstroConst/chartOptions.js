@@ -51,7 +51,7 @@ export const INDIA_AYANAMSA_OPTIONS = [
     { value: 'deluce', label: 'De Luce', group: '印度主流' },
     // B. 真星定标 + 古典
     { value: 'true_citra', label: 'True Citra（角宿真星）', group: '真星·古典' },
-    { value: 'true_revati', label: 'True Revati（娄宿真星）', group: '真星·古典' },
+    { value: 'true_revati', label: 'True Revati（奎宿真星）', group: '真星·古典' },
     { value: 'true_pushya', label: 'True Pushya / 普舍亚', group: '真星·古典' },
     { value: 'true_mula', label: 'True Mula（Chandra Hari）', group: '真星·古典' },
     { value: 'true_sheoran', label: 'Vedic / Sheoran', group: '真星·古典' },
