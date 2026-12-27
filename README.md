@@ -1,141 +1,293 @@
 <div align="center">
 
-**简体中文** · [繁體中文](README_ZH_HANT.md) · [English](README_EN.md) · [日本語](README_JA.md)
+**English / 中文** · Full guide: [English](README_EN.md) · [简体中文](README_ZH.md) · [繁體中文](README_ZH_HANT.md) · [日本語](README_JA.md)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-zh-dark.png">
-  <img alt="星阙 Horosa：把所有玄学放进一个原生 Mac 软件里" src="docs/assets/banner-zh-light.png" width="100%">
-</picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banner-dark.webp"><img src="docs/assets/readme/banner-light.webp" alt="Horosa 星阙: Western and Chinese divination, in one Mac app" width="100%" /></picture>
 
-### 地表最强全能玄学术数 Mac 工作站
+### 26 techniques, over 60 schools, all offline
 
-中西术数一站式桌面工作站：占星、八字、紫微、奇门、六壬等 26 门技法，离线排盘、推运与 AI 解读<br />
-*An all-in-one desktop workstation for Chinese and Western divination arts: 26 techniques, offline charts, timing and AI analysis*
+**地表最强全能玄学术数 Mac 工作站**
 
-[![License](https://img.shields.io/github/license/Horace-Maxwell/Horosa-MacOS?style=for-the-badge&color=9a7536)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/Horace-Maxwell/Horosa-MacOS?style=for-the-badge&label=release&color=15130f)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest)
-[![Platform](https://img.shields.io/badge/macOS%2012%2B-Apple%20Silicon-15130f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest)
-[![Installer downloads](https://img.shields.io/badge/installer%20downloads-5.5k-9a7536?style=for-the-badge)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases)
+Free and open source. AI reads the full chart with the model you choose.<br/>
+26 门主技法，60 多个流派，全部离线。免费开源，AI 用你自己选的模型读盘。
 
-[![Signed & Notarized](https://img.shields.io/badge/Developer%20ID-signed%20%26%20notarized-1f6feb?style=flat-square)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest)
-[![Discussions](https://img.shields.io/github/discussions/Horace-Maxwell/Horosa-MacOS?style=flat-square&label=discussions)](https://github.com/Horace-Maxwell/Horosa-MacOS/discussions)
-[![MCP](https://img.shields.io/badge/AI-MCP%20%C2%B7%20CLI%20%C2%B7%20REST-8a8270?style=flat-square)](#mcp)
-[![Stars](https://img.shields.io/github/stars/Horace-Maxwell/Horosa-MacOS?style=flat-square)](https://github.com/Horace-Maxwell/Horosa-MacOS/stargazers)
+<a href="https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest/download/Horosa-Installer-macos-arm64-offline.pkg"><img src="docs/assets/readme/download.svg" alt="Download for Mac 下载 Mac 版" height="54" /></a>&nbsp;&nbsp;<a href="https://horosa.org"><img src="docs/assets/readme/website.svg" alt="horosa.org 官网" height="54" /></a>
 
-**[⬇️ 下载安装包](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest/download/Horosa-Installer-macos-arm64-offline.pkg)** · **[🖼 截图](#截图)** · **[📚 全功能清单](#三全功能清单)** · [🤖 交给 AI](#mcp) · [📜 所有版本](https://github.com/Horace-Maxwell/Horosa-MacOS/releases)
+[Windows](https://github.com/Horace-Maxwell/Horosa-Windows/releases/latest) · [Linux (beta)](https://github.com/Horace-Maxwell/Horosa-Linux/releases/latest) · [Apple Watch](https://apps.apple.com/app/id6812405168) · [Meta Quest](https://github.com/Horace-Maxwell/Horosa-3D) · [ChatGPT plugin](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b) · [Horosa Skill](https://github.com/Horace-Maxwell/horosa-skill)
+
+[![release](docs/assets/readme/version-3.18.0-badge.svg)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest) [![macOS 12+ Apple Silicon](docs/assets/readme/macos.svg)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest) [![AGPL-3.0](docs/assets/readme/license.svg)](LICENSE) [![signed and notarized](docs/assets/readme/signed.svg)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest) [![downloads](docs/assets/readme/downloads.svg)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases)
 
 </div>
 
----
+<a id="screenshots"></a>
 
-## 目录
+## The pages · 每个页面
 
-1. [星阙是什么](#一星阙是什么)
-2. [技术栈](#二技术栈)
-3. [全功能清单（命 / 卜 / 工具）](#三全功能清单)
-4. [网页版一键启动(从源码)](#网页版一键启动从源码)
-5. [无头模式 · 终端 · MCP · REST](#无头模式--终端--mcp--rest不开-appai-拿到仓库即用)
-6. [许可与第三方](#四许可与第三方)
-7. [致谢](#五致谢)
-8. [文档与入口](#六文档与入口)
-
----
-
-## 一、星阙是什么
-
-星阙 Horosa 是一套桌面端玄学工作站，把几乎所有玄学术数放进同一个原生 macOS 应用里。从西方占星（本命、推运链、合盘）到中国术数（八字、紫微、奇门、六壬、太乙、六爻、风水、七政四余），再到印度吠陀、希腊化、汉堡量化、塔罗、地占等，外加内置多 LLM AI 分析。
-
-目标是：**不再在十几个单一用途的网页排盘器之间来回切换，也不用手工拼装底层的 Python / Java / 星历运行时**。下载一个签名、公证、离线的安装包，打开就是成品。
-
-本仓承担 macOS 这一侧的交付：应用源码、共享运行时、Tauri 桌面外壳，以及把这一切打成单个 `.pkg` 的发布链路。
-
-- **当前版本**：3.18.0（运行时 `3.18.0-runtime1`）
-- **平台**：仅 macOS 12+ / Apple Silicon（`arm64`）
-- **界面**：简体中文 / 繁体中文 / English / 日本語
-- **许可**：AGPL-3.0-only
-
-### 界面语言
-
-星阙有简体中文、繁体中文、English、日本語四种界面，在页头「设置」里切换，立刻生效、重开沿用。
-
-- **安装时就能选**：安装器「安装类型」一步可选 English、简体中文、繁體中文或日本語，装好后第一次打开就是这种语言（更新安装默认保持原来的设置）。安装器自己的页面按系统语言显示。
-- **整套都换**：按钮、说明、盘面标注、右栏各页、帮助手册，连同系统菜单栏、系统对话框、启动窗口、偏好设置和诊断中心。
-- **术语照英文文献**：各门术数用本行英文专著与学术译法里通行的名称（如奇门、太乙的八门作 Gate，六壬四课作 Four Prognostications），同一个词在同一门术数里只有一个译名；帮助手册附中英术语对照。
-- **原文不译**：古籍引文、历史条目与人名照原文显示，名家印章保留汉字。
-- **英文单独排版**：标签列、页签与盘面文字按英文长度排过，不折行断词、不溢出；中文界面一字不变。来回切换不留痕。
-
-### 截图
-
-<p align="center"><img src="docs/assets/tour.gif" alt="星阙 Horosa 六个工作区巡览：占星、八字、紫微、奇门、六壬、三式合一（虚构盘例）" width="900" /></p>
+### Charts & forecasting · 命 · 命盘与推运
 
 <table>
 <tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/astrology-dark.webp"><img src="docs/assets/screenshots/hans/astrology-light.webp" alt="占星（西方本命盘）" /></picture><br/><sub><b>占星（西方本命盘）</b>——左栏时间地点与流派预设，中栏星盘，右栏信息 / 相位 / 行星 / 古典 / 可能性 / 格局页签；格局速览列出命主星、三围、互容与接纳。</sub></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/bazi-dark.webp"><img src="docs/assets/screenshots/hans/bazi-light.webp" alt="八字" /></picture><br/><sub><b>八字</b>——简 / 细 / 古法三盘，十神、藏干与神煞，五行力量、格局用神；大运、流年、流月、流日逐层联动。</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/astrology-dark.webp"><img src="docs/assets/screenshots/en/astrology-light.webp" alt="Western astrology" width="100%" /></picture><br/><b>Western astrology · 占星</b><br/><sub>Aspects, dignities, lots and patterns; six school presets<br/>本命盘，相位、尊贵、希腊点与格局，六家流派预设</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/bazi-dark.webp"><img src="docs/assets/screenshots/en/bazi-light.webp" alt="BaZi" width="100%" /></picture><br/><b>BaZi · 八字</b><br/><sub>Four Pillars, with luck pillars, years, months and days linked<br/>四柱，大运、流年、流月、流日逐层联动</sub></td>
 </tr>
 <tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/ziwei-dark.webp"><img src="docs/assets/screenshots/hans/ziwei-light.webp" alt="紫微斗数" /></picture><br/><sub><b>紫微斗数</b>——十二宫命盘与四化飞线；右栏基本信息、四柱与行运大限，另有运限、格局、资料参考页签。</sub></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/vedic-dark.webp"><img src="docs/assets/screenshots/hans/vedic-light.webp" alt="印度占星（吠陀）" /></picture><br/><sub><b>印度占星（吠陀）</b>——南印 / 北印 / 东印盘式，D1–D60 分盘，Vimshottari 等大运逐层展开，分盘、大运、八分、KP 等页签。</sub></td>
-</tr>
-<tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/directions-dark.webp"><img src="docs/assets/screenshots/hans/directions-light.webp" alt="星运 · 主限法" /></picture><br/><sub><b>星运 · 主限法</b>——方法、弧法、宫制、时间键、顺逆一排设定，逐条列出推运的年龄与日期；右侧一列直达其余三十多种推运法。</sub></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/planetarium-dark.webp"><img src="docs/assets/screenshots/hans/planetarium-light.webp" alt="天文馆" /></picture><br/><sub><b>天文馆</b>——地表观测 / 天球外观双模，实时星空、黄赤交角与恒星时；点选天体读坐标与出没、中天时刻。</sub></td>
-</tr>
-<tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/sanshi-dark.webp"><img src="docs/assets/screenshots/hans/sanshi-light.webp" alt="三式合一" /></picture><br/><sub><b>三式合一</b>——太乙、六壬、遁甲同屏：四课三传嵌在九宫盘中宫，概览 / 太乙 / 六壬 / 遁甲 / 紫微四化页签。</sub></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/qimen-dark.webp"><img src="docs/assets/screenshots/hans/qimen-light.webp" alt="奇门遁甲" /></picture><br/><sub><b>奇门遁甲</b>——时家转盘置闰，九宫星 / 门 / 神 / 干，击刑、入墓、门迫、空亡、驿马标在盘上；概览 / 神煞 / 八宫 / 化解 / 用神页签。</sub></td>
-</tr>
-<tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/liuren-dark.webp"><img src="docs/assets/screenshots/hans/liuren-light.webp" alt="大六壬" /></picture><br/><sub><b>大六壬</b>——天地盘、四课三传与十二天将；右栏格局、毕法、参考、占断等页签。</sub></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/liuyao-dark.webp"><img src="docs/assets/screenshots/hans/liuyao-light.webp" alt="六爻纳甲" /></picture><br/><sub><b>六爻纳甲</b>——时间、数字、铜钱、手动起卦，本卦 / 之卦 / 伏神，世应、六亲、六兽逐爻排列；装卦、断诀、占类、卦辞页签。</sub></td>
-</tr>
-<tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/classics-dark.webp"><img src="docs/assets/screenshots/hans/classics-light.webp" alt="典籍" /></picture><br/><sub><b>典籍</b>——186 种术数古籍的离线书库，按门类浏览，每部标朝代、作者、完整度与底本；可按书名或正文全库检索。</sub></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/almanac-dark.webp"><img src="docs/assets/screenshots/hans/almanac-light.webp" alt="黄历" /></picture><br/><sub><b>黄历</b>——月历网格标农历、节气与日干支，另有老黄历、通书择日、日子馆页签。</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/ziwei-dark.webp"><img src="docs/assets/screenshots/en/ziwei-light.webp" alt="Zi Wei Dou Shu" width="100%" /></picture><br/><b>Zi Wei Dou Shu · 紫微斗数</b><br/><sub>Twelve palaces with Si Hua lines, periods and pattern detection<br/>十二宫与四化飞线，运限、格局自动识别</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/directions-dark.webp"><img src="docs/assets/screenshots/en/directions-light.webp" alt="Primary directions" width="100%" /></picture><br/><b>Primary directions · 星运 · 主限法</b><br/><sub>15+ methods, 38 time keys, and 32 more forecasting pages<br/>15 种以上方位法、38 档时间换算，另有 32 个推运页</sub></td>
 </tr>
 </table>
 
-<div align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/navigation-dark.webp"><img src="docs/assets/screenshots/hans/navigation-light.webp" alt="导航弹层" width="900" /></picture>
-<p><em>导航弹层——命盘与推运、易与三式、工具工作台三组归类，支持搜索与最近使用。</em></p>
-</div>
+### Divination · 卜 · 易与三式
 
----
+<table>
+<tr>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/qimen-dark.webp"><img src="docs/assets/screenshots/en/qimen-light.webp" alt="Qi Men Dun Jia" width="100%" /></picture><br/><b>Qi Men Dun Jia · 奇门遁甲</b><br/><sub>Hour, day, month and year plates in several setting methods<br/>时、日、月、年四家，多种置局法</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/liuren-dark.webp"><img src="docs/assets/screenshots/en/liuren-light.webp" alt="Da Liu Ren" width="100%" /></picture><br/><b>Da Liu Ren · 大六壬</b><br/><sub>Four lessons, three transmissions, patterns and Bi Fa<br/>四课三传、课体格局、毕法</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/sanshi-dark.webp"><img src="docs/assets/screenshots/en/sanshi-light.webp" alt="San Shi United" width="100%" /></picture><br/><b>San Shi United · 三式合一</b><br/><sub>Tai Yi, Qi Men and Liu Ren cast together on one screen<br/>太乙、奇门、六壬同一输入、同一屏</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/liuyao-dark.webp"><img src="docs/assets/screenshots/en/liuyao-light.webp" alt="Liu Yao" width="100%" /></picture><br/><b>Liu Yao · 六爻</b><br/><sub>Najia hexagrams, five ways to cast, six school presets<br/>纳甲装卦，五种起卦，六家预设</sub></td>
+</tr>
+</table>
 
-## 二、技术栈
+### Workbenches · 工具 · 工作台
 
-| 层 | 技术 | 说明 |
-| --- | --- | --- |
-| 桌面壳 | **Tauri 2（Rust）** | 原生外壳：生命周期 / 窗口 / 运行时引导 / 应用内更新 / 缩放持久化；Developer ID 签名 + Apple 公证；离线运行时随包交付 |
-| 前端 | **React 17 + UMI 3 + TypeScript / JS**，Ant Design | D3 绘盘、Babylon.js / Three.js 三维、Plotly 星体地图、Monaco 编辑 AI 导出模板 |
-| 后端（业务） | **Java 17 / Spring Boot 2.7**（多模块 Maven） | 承载占星与中国术数核心服务；监听 `:9999`（前端请求体 RSA 加密），重计算转发 Python |
-| 后端（计算） | **Python 3.11+**（桌面包内置 3.12） | 封装 Swiss Ephemeris（`pyswisseph`）+ flatlib（改写版）+ vendored 传统术数计算引擎；CherryPy REST `:8899` |
+<table>
+<tr>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/planetarium-dark.webp"><img src="docs/assets/screenshots/en/planetarium-light.webp" alt="Planetarium" width="100%" /></picture><br/><b>Planetarium · 天文馆</b><br/><sub>Real-time sky with the 28 mansions and 88 constellations<br/>实时天空，二十八宿与西方 88 星座</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/electional-dark.webp"><img src="docs/assets/screenshots/en/electional-light.webp" alt="Date selection" width="100%" /></picture><br/><b>Date selection · 择日</b><br/><sub>Ten schools; combine conditions with and, or, not<br/>十门择日，条件可以且、或、非</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/classics-dark.webp"><img src="docs/assets/screenshots/en/classics-light.webp" alt="Classics" width="100%" /></picture><br/><b>Classics · 典籍</b><br/><sub>186 Chinese works, 6.6 million characters, full-text search<br/>186 部术数古籍，约 660 万字，全文检索</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/almanac-dark.webp"><img src="docs/assets/screenshots/en/almanac-light.webp" alt="Almanac" width="100%" /></picture><br/><b>Almanac · 黄历</b><br/><sub>Lunar dates, solar terms, daily do and avoid<br/>农历、节气、每日宜忌</sub></td>
+</tr>
+</table>
 
-**端口约定**：前端 ↔ Java `:9999`（RSA 加密信封）；Java ↔ Python `:8899`；前端静态端口动态分配（多实例不撞）。
+<details>
+<summary><b>Ten more pages · 另外十个页面</b></summary>
+<br/>
 
-### 架构图
+<table>
+<tr>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/hans/qizheng-dark.webp"><img src="docs/assets/screenshots/hans/qizheng-light.webp" alt="Qi Zheng Si Yu" width="100%" /></picture><br/><b>Qi Zheng Si Yu · 七政四余</b><br/><sub>Seven governors and four remainders on the 28 mansions<br/>七政四余配二十八宿度</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/vedic-dark.webp"><img src="docs/assets/screenshots/en/vedic-light.webp" alt="Vedic astrology" width="100%" /></picture><br/><b>Vedic astrology · 印度占星</b><br/><sub>North, South and East Indian charts, D1 to D60, dashas<br/>南、北、东印度盘式，D1 至 D60，多种大运</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/taiyi-dark.webp"><img src="docs/assets/screenshots/en/taiyi-light.webp" alt="Tai Yi" width="100%" /></picture><br/><b>Tai Yi · 太乙神数</b><br/><sub>Year, month, day, hour and minute reckoning<br/>年、月、日、时、分计</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/fengshui-dark.webp"><img src="docs/assets/screenshots/en/fengshui-light.webp" alt="Feng shui" width="100%" /></picture><br/><b>Feng shui · 风水</b><br/><sub>Eight schools, from a floor plan or a compass bearing<br/>八家，可按户型图或罗盘方位</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/tarot-dark.webp"><img src="docs/assets/screenshots/en/tarot-light.webp" alt="Tarot" width="100%" /></picture><br/><b>Tarot · 塔罗</b><br/><sub>67 spreads, true random draws<br/>67 种牌阵，真随机抽牌</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/chart3d-dark.webp"><img src="docs/assets/screenshots/en/chart3d-light.webp" alt="3D chart" width="100%" /></picture><br/><b>3D chart · 3D 星盘</b><br/><sub>Horizon, ecliptic and planets on one celestial sphere<br/>地平、黄道与诸星在同一颗天球上</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/sphere-dark.webp"><img src="docs/assets/screenshots/en/sphere-light.webp" alt="Primary-direction sphere" width="100%" /></picture><br/><b>Primary-direction sphere · 主限天球</b><br/><sub>Watch each direction move on the sphere<br/>在天球上看每一条主限怎么走</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/acg-dark.webp"><img src="docs/assets/screenshots/en/acg-light.webp" alt="Astrocartography" width="100%" /></picture><br/><b>Astrocartography · 占星地图</b><br/><sub>Where each planet rises, sets and culminates on Earth<br/>各行星在世界各地的升、落、中天线</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/ai-dark.webp"><img src="docs/assets/screenshots/en/ai-light.webp" alt="AI analysis" width="100%" /></picture><br/><b>AI analysis · AI 分析</b><br/><sub>Your own model reads the full computed chart<br/>你自己选的模型，读的是算好的整张盘</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/en/navigation-dark.webp"><img src="docs/assets/screenshots/en/navigation-light.webp" alt="Navigation" width="100%" /></picture><br/><b>Navigation · 导航</b><br/><sub>Every page, with search and recents<br/>全部页面，支持搜索与最近使用</sub></td>
+</tr>
+</table>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-runtime-zh-dark.png">
-  <img alt="星阙 Horosa 运行时架构：原生外壳托管界面；界面经本机 Java 业务后端（:9999，RSA 加密）与 Python 计算引擎（:8899）排盘；外部智能体经 MCP / REST 接入；更新从 GitHub Releases 按部件下载" src="docs/assets/architecture-runtime-zh-light.png" width="100%">
-</picture>
+</details>
 
-- **本机运行**：原生外壳（Rust / Tauri 2）启动随安装包附带的 Java 业务后端和 Python 计算引擎，界面跑在外壳的 WebView 里。界面的请求经 RSA 加密发给 `:9999`，重计算再转给 `:8899`；奇门、太乙、金口诀等术数引擎由界面直连 `:8899`。星历、典籍书库等数据随安装包附带，排盘与推运不用联网。
-- **AI 分析**：经业务后端转发给你配置的模型接口（Anthropic / OpenAI / Gemini / Ollama 等），密钥存在本机。
-- **外部智能体**：在 AI 分析里开启「外部智能体连接」后，Claude、Cursor、Codex 等可经外壳的 MCP / REST 接口调用星阙的工具；不开 App 时用仓库里的 `./horosa`（见下文「无头模式」）。
+## At a glance · 速览
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-pipeline-zh-dark.png">
-  <img alt="星阙 Horosa 从源码到更新：前端、业务后端、计算引擎三块源码过发布自检，打成签名公证的安装包和 8 个增量部件，发到 GitHub Releases；App 内更新只下载变了的部件，校验、暂存后原子替换" src="docs/assets/architecture-pipeline-zh-light.png" width="100%">
-</picture>
+| | |
+| --- | --- |
+| **0.0034″** | Largest difference from NASA JPL planet positions, 3002 BC to AD 3000 ([report](docs/ACCURACY_REPORT.md))<br/>行星位置与 NASA JPL 的最大差，公元前 3002 年至公元 3000 年（[精度报告](docs/ACCURACY_REPORT.md)） |
+| **38** | Time keys for primary directions, over 15 methods<br/>主限法有 38 档时间换算、15 种以上方位法 |
+| **186** | Chinese classics, 6.6 million characters, searchable offline<br/>收录 186 部术数古籍，约 660 万字，离线全文检索 |
+| **59,000** | Celebrity charts for testing claims<br/>约 5.9 万张名人星盘，拿来验证断语 |
+| **4** | Interface languages: English, 简体中文, 繁體中文, 日本語; light and dark<br/>四种界面语言，亮暗两套 |
 
-- **从源码到更新**：三块源码先过发布自检（测试 + 预检闸门），再打成签名、公证的 `.pkg` 安装包和 8 个按内容哈希（SHA-256）区分的增量部件，一起发到 GitHub Releases。App 内更新只下载哈希变了的部件，校验、暂存后原子替换；任何一步失败，已装的版本原封不动，自动改走完整更新。
+## Download · 下载
 
-两张图由 [`docs/assets/src/architecture.py`](docs/assets/src/architecture.py) 生成（中英、明暗各一版，生成前自带版面检查），改了重跑即可。
+| | |
+| --- | --- |
+| **Mac** | **[Offline installer (.pkg)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest/download/Horosa-Installer-macos-arm64-offline.pkg)**, macOS 12+ on Apple Silicon, signed and notarized. No Python or Java needed; updates download only what changed and keep your charts.<br/>离线安装包，macOS 12 以上、Apple Silicon，已签名公证。不用自己装 Python 或 Java；更新只下载变了的部分，不动你的命盘。 |
+| **Windows** | [Latest release](https://github.com/Horace-Maxwell/Horosa-Windows/releases/latest), Windows 10 / 11 |
+| **Linux** | [Beta](https://github.com/Horace-Maxwell/Horosa-Linux/releases/latest), x64 and arm64: AppImage, deb, rpm（测试版） |
+| **Apple Watch** | [App Store](https://apps.apple.com/app/id6812405168), not yet available in mainland China（中国大陆区暂未上架） |
+| **Meta Quest** | [Horosa 3D](https://github.com/Horace-Maxwell/Horosa-3D), planetarium and 3D charts in a headset（头显里的天文馆与 3D 星盘） |
 
----
+<a id="mcp"></a>
 
-## 三、全功能清单
+## Use it with your AI · 交给 AI
+
+Claude, Cursor, Codex and other agents can call Horosa's tools over MCP or REST. In ChatGPT, use the [free plugin](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b): 63 tools, no sign-up.<br/>
+Claude、Cursor、Codex 等可以经 MCP 或 REST 直接调用星阙；在 ChatGPT 里用[免费插件](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)，63 个工具，不用注册。
+
+```bash
+./horosa setup    # first run: toolchain and build · 首次：工具链与构建
+./horosa start    # local services, no app needed · 启动本机服务，不用开 App
+./horosa mcp      # connect an agent over MCP · 接入智能体
+```
+
+## Everything else · 详细内容
+
+<a id="features"></a>
+
+<details>
+<summary><b>Full feature list</b></summary>
+<br/>
+
+The navigation groups every module under three headings: **Fate (命)** — charts and timing, **Divination (卜)** — the Yi and the Three Formulae, and **Tools (工具)**. Module names map one-to-one onto the tabs inside the app.
+
+### Fate (命) · Charts & Forecasting
+
+The strength of this layer is continuity: read a natal chart, walk it forward through time, then bring in a second person — all on the same surface.
+
+#### Astrology (Western natal chart)
+- Tropical / sidereal natal charts; chart parameters on the left, a D3 wheel in the center, multi-tab details on the right.
+- **One-click school presets** (plus custom): Brennan / Valens / Ptolemy / Dykes / Houlding / Zoller — each preset sets zodiac, house system, bounds and triplicities together; the default Brennan preset is the zero-regression baseline.
+- **Zodiacs**: tropical plus many sidereal ayanāṃśas (mainstream Indian family / true-star calibrated / Western sidereal / galactic / historical Babylonian + epochs).
+- **House systems**: Whole Sign, Alcabitius, Koch, Porphyry, Equal, Meridian, Sunshine, Pullen SD/SR, APC, Whole Sign from the Part of Fortune, and more.
+- **Bounds**: Egyptian (default) / Ptolemaic / Lilly. **Triplicities**: Dorothean (default) / Ptolemaic / Ptolemaic water variant.
+- **Classical parameters** (the "Classical" tab): sect, out-of-bounds, planetary joys, hayz, feral, lunar mansions, Thema Mundi, derived houses, eminence, klimata.
+- **Right-hand tabs**: Info / Aspects / Planets (+ Hellenistic Lots) / Classical / Possibilities / Patterns / Egyptian.
+- **3D chart** (Babylon.js, same data source as the 2D wheel), **astro-map / astrocartography (ACG)** with map point picking.
+- **AI / storage**: the bottom quick dock jumps to each timing technique; multiple snapshot types; save as a chart record, add notes.
+
+#### Forecasting (the directions hub)
+- **Primary directions**:
+  - **Methods (arc algorithms)**: Ptolemy (semi-arc proportion, default) / Alcabitius / Meridian / Porphyry / Equal (ecliptic) / Equal (hour circle) / Placidus / Regiomontanus / Campanus / Topocentric / Morinus / Horizontal / Koch / Along-Ecliptic / Edmund Jones and more, each implemented from its geometric definition; where the two readings really differ, a method is offered as "(improved)" (strict spherical geometry, default) and "(classic)" (the traditional program convention).
+  - **Direction types**: in zodiaco (default) / in mundo (each method's own mundane position, with mundane meridian / horizon parallels and rapt parallels) / field plane.
+  - **Point and direction settings**: aspect side, ignore significator / promissor latitude, traditional converse, lunar parallax, true position, aspect-point latitude (five modes), date year length, fixed-star promissors; settings with no effect in the current combination are greyed out with the reason.
+  - **Motion**: direct / converse / both; **promissors**: antiscia / terms (bounds).
+  - **Time keys (38)**: Ptolemy (default), Naibod, Cardano, Umar, Wöllner, Plantiko, true solar arc, Simmonite, Kepler, Brahe, ascendant-arc / vertical-arc timing and more, each implemented from its definition, plus 7 "(classic)" traditional variants.
+- **Other timing techniques** (each on its own sub-page or tab): solar arc, Firdaria, profections, solar return, lunar return, decennials, decennial segments, zodiacal releasing, planetary ages, Vedic progressions, Jaynes secondary progressions, planetary arc, Persian directions, the 129-year system, Balbillus, triplicity lords, key points, lunar-phase progressions, other returns, prenatal syzygy, the secondary-progression hub, return timeline, distributions, age-point, the ephemeris, evolutive directions (Néroman, logarithmic time scale), the direction figure (Bezza, mundane motion under the true solar arc with contacts), diurnal profections (Jay, RAMC +30° per year) and the double zodiac (Michon, tropical / sidereal superpositions in five harmonic families).
+
+#### Bazi (Four Pillars)
+- Four-pillar charting runs on the frontend's local engine; ten gods, five-element strength, stem and branch readings on two layers.
+- **School selector for interpretation**: classic synthesis (default) / support-restrain / pattern / seasonal adjustment / disease-remedy / blind school / Nayin classical.
+- **Reading layers**: life-palace numerology, five-element prosperity, patterns (regular / variant / miscellaneous), three schools of useful god (support-restrain / pattern / seasonal adjustment + disease-remedy / mediation), monthly commander, complete Shensha, nominal / actual age, blind-school structure, Nayin classical plate.
+- **Timing**: major luck / annual / monthly / daily / hourly / minor luck (Cartesian combinations of several period levels); the Shensha panel follows the selected period.
+- **Calibre options**: life-palace method (including the Xingming method, which places the body palace at You), solar terms (as computed, or shifted by latitude), how the birth time is compared with a solar-term boundary (the corrected birth time, or the absolute moment of birth), how the Jianlu and Yangren patterns are set, and how the trigrams are paired with the stems.
+
+#### Ziwei (Purple Star astrology)
+- Twelve-palace natal chart (default output is byte-for-byte stable; any variant switch runs the frontend's local engine as a second path).
+- **Sihua (four transformations) schools**: common Feixing (default base table) / Quanshu lineage / Zhongzhou school / Northern school · general Feixing / Feixing school / Tou school.
+- **Divergence switches**: major-limit span, Tianma basis, star set, three plates, Tianshang / Tianshi (fixed / yin-yang swap), leap month, late Zi hour, year boundary, Huo / Ling (triple-harmony / Southern school), Kong / Jie naming.
+- Heaven / Earth / Human plates, localized patterns (with verdicts / sources / breaking conditions), a long-life label layer.
+- On the Earth and Human plates, the life lord either stays with the Heaven plate (default) or is re-derived from that plate's life palace.
+- **Timing (luck periods)**: major limit / annual (incl. minor limit) / monthly / daily / hourly; stacked Sihua cards up to 3 layers (self-transformation only when no period is selected).
+
+#### Qizheng (Qizheng Siyu / Guolao)
+- The 28-mansion degree system + the seven governors (Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn) + the four remainders (Rahu / Ketu / Ziqi / Yuebei).
+- **Two engines**: Horosa's own / Kinastro (Qizheng). **Mansion degree systems**: true sidereal / classical tables / equatorial tropical.
+- Dignities, transformations, true / mean nodes, Yuebei true / mean apogee, exaltation degrees, time-telling star by true solar time, mean solar time or clock time.
+- **Major limits**: Dongwei (co-rotation) / Yumao (classical progressive). Natal and annual Shensha. Three plate views (ring major-limit plate / curated plate / Qizheng diagram).
+
+#### Vedic astrology (Jyotish)
+- North / South / East Indian chart styles with clockwise / counter-clockwise mirroring; many house systems and the same ayanāṃśa family as the Western module.
+- **Vargas**: D1 Rashi … D60 (mainstream divisional charts + a divisional grid).
+- **Dashas**: Vimshottari (default, 120 years) + Yogini (36) / Ashtottari (108) / KP (180); mahadasha / antardasha / third-level sub-periods; Naisargika natural dasha.
+- Automatic Yoga detection, 27 Nakshatras, Shadbala, Ashtakavarga, Vimsopaka, KP (true Placidus system with corrections), Tajika / Argala / Gochara, Muhurta / Choghadia electional timing, octants, six-seat progressions, multi-school toolkits.
+
+#### Auxiliary charts
+- **Quantitative / Hamburg school**: four schools = classic / pure / Uranian (American symmetrical) / cosmobiology; 90° (or 45°) dial (22 dial bases), midpoint trees, midpoint aspects, midpoints in right ascension / declination, a formula solver with a focus factor, six-house frames, graphic ephemeris, trans-Neptunian points (TNPs), a secondary-progression layer, rectification, cosmogram.
+- **Hellenistic**: the thirteen-division chart (13th harmonic; bounds / Arabic parts).
+- **Twelfth-parts, astrocartography / relocation chart, harmonic charts (N-th), Draconic chart, horary charts (five schools), electional charts, mundane charts.**
+
+#### Relationship charts
+- Comparison (bi-directional aspects / midpoints / antiscia) / composite (a third chart from midpoints) / synastry (inner and outer rings) / time-space midpoint / Marks chart, plus quantitative relationship scoring.
+
+#### Numerology (Shushu)
+- Shaozi Shenshu / Tieban Shenshu (the "hooking" method + major luck) / Guigu Fendingjing (two-headed pincers) / Beiji Shenshu / Nanji Shenshu / Chunzi Shu / Shaozi Canping Shu (golden lock and silver key) / Heluo Lishu (pre- and post-heaven trigrams with line texts).
+
+#### Other (Fate)
+- Yanqin / Wanhua Xianqin (three palaces / star-bird / devouring); Cetian Feixing (18 stars, two schools: book method / original method).
+
+### Divination (卜) · The Yi and the Three Formulae
+
+The Yi and the Three Formulae are more than independent tabs: San Shi United is a genuinely working integrated surface.
+
+#### San Shi United (the Three Formulae together)
+- Qimen + Taiyi + Liuren presented on one surface, **same input, same result and same rich display** as each standalone page.
+- Quick tabs: Overview / Taiyi / Liuren / Qimen (right-hand rich display aligned with the standalone pages); every school option matches the standalone page (local Qimen plate methods of each lineage, monthly-formula plate setting, Taiyi time basis).
+
+#### Qimen Dunjia
+- Plate-setting methods (intercalation / split-and-supplement / Maoshan / no-leap / yin-plate by number); plate styles (rotating / flying / hybrid); hour / day / month / year formulae; void and post-horse (day / hour); duty envoy.
+- Useful-god selection (basic + lookup + generation/control classes); eight-palace panel.
+
+#### Da Liuren
+- Four lessons, three transmissions + the 64 lesson classics (lesson bodies).
+- Five noble-person methods, three monthly-general schools, three day/night divisions, harm-involvement selection (with boundary conventions), major patterns, minor situations, Bifa (a 64-lesson matching library), a Qizheng Siyu sub-page.
+- **AI / storage**: school-aware mounted snapshots (with export supplements).
+
+#### Liuyao (Najia hexagrams)
+- A full-layer engine; **school presets + custom**: general / Zengshan Buyi · Yehe / Bushi Zhengzong / Yiyin / Shao Weihua's new school / blind school / custom.
+- Casting methods: coins / yarrow stalks / time (Meihua) / numbers / manual; verdict settings (question type / monthly break / earth long-life / changing-line range / hexagram body / flying-hidden / changed-hexagram installation / Shensha / six beasts / year boundary); original / nuclear / changed / inverse / reversed hexagrams.
+
+#### Taiyi (Taiyi Shenshu)
+- Accumulated years for the reckoning deity (several classical constants); plate styles (hour / year / month / day / minute reckoning + fate-method layouts); host–guest reckoning geometry (default / plus one palace / without); pattern win-lose; field allocation; the deities' reckonings (several numerical classes).
+- **School overlay layer** (multi-axis switches, derived purely on the frontend); fate-method specialization; major and minor limits. Palace highlighting + pattern lines + click-through panels.
+
+#### Solstices & Equinoxes (solar-term chart)
+- The 24-solar-term chart + tropical / sidereal planetary positions + solar-term times.
+
+#### Feng Shui
+- **Two families, eight schools**: floor-plan residential (Naqi plate method / Bagua residential method); compass-based Liqi charting (Bazhai · Da Youmian / Xuankong Feixing / Sanhe · twelve-stage water method / Jinsuo Yuguan / Qiankun Guobao / Zibai Feixing).
+- Advanced Xuankong (replacement trigram with inclined facing / city gate / seven-star robbery / monthly stars); period / sitting-facing / annual & monthly / water mouth / sitting trigram / fate.
+
+#### Other (Divination)
+- **Mansion divination** (28 / 27 lunar mansions + mansion lord + Nayin), **Tongshe method** (four images mapped onto the eight trigrams), **Huangji Jingshi / Huangji Guice** (four casting methods + a time-space plate), **Wuzhao** (five plate methods + five division methods), **Taixuan** (the 81 heads of the Taixuan Jing with stalk casting + reading depth), **Jingjue**, **Shenyishu**.
+- **Feigong** (flying-palace charting), **Xiaochengtu** (the Great Derivation yarrow method, two- / three-division variants), **Xiao Liuren** (palm six-deity method).
+- **Jinkou Jue** (several schools): noble-person systems / monthly-general replacement / plate styles; five movements and three movements / patterns / four-position generation and control / useful gods / Shensha / timing / earth division / void / Nayin.
+- **Geomancy (astrological geomancy)**: the sixteen figures in a shield chart (four mothers, four daughters, four nieces + judge + reconciler + two witnesses) / figures in houses / astrological house assignment / perfection and companionship. **Several schools** (classical house assignment / planetary resonance / modern synthesis / Arabic sand divination / Indian dice divination / Sikidy / Hakata); scope L0–L4 / zodiac (classical / planetary) / casting (random / reproducible time seed / manual seed); figure-by-figure meanings.
+- **Tarot**: **many decks** (the core four + BOTA / Wirth / Egyptian / Etteilla / Lenormand 36 / Grand Tableau / Kipper 36 / Sibilla 52 / playing cards 52 / Visconti / Minchiate 97); **many spreads**; reading methods (yes-no / quintessence / life card / year card / counting chains / composite narrative); variants A/B/C / reversals / one seed gives the same result across schools.
+
+### Tools (工具) · Workbenches
+
+#### AI Analysis
+- **Multi-LLM access**: OpenAI / DeepSeek / Anthropic / Gemini / OpenRouter / Ollama (local) / Moonshot (Kimi) / Zhipu / SiliconFlow / Groq / xAI / any custom OpenAI-compatible endpoint.
+- **Thinking / reasoning levels** (off / low / medium / high / xhigh / max), mapped per protocol family (Anthropic thinking budget / OpenAI reasoning effort / Gemini thinking config); vision-capable models are detected automatically.
+- Streaming chat (SSE, stoppable) + conversation history + a materials library (RAG: chunking / vector embeddings / retrieval / keyword + vector re-ranking).
+- **Technique mounting**: every chart-type and case-type technique, plus techniques castable from a casting time; one click mounts them all.
+- **Structured export**: filter sections by technique / tab; md / html / json / csv / pdf / docx.
+
+#### Planetarium
+- Real-time 3D sky on Babylon.js. **Pure astronomy**: it borrows only the house frame and applies no sidereal (precession) offset.
+- Sun, Moon, planets + lunar nodes + planetary tracks; Chinese asterisms (the 28 mansions in four symbols / the three enclosures / the Big Dipper / asterisms / the Milky Way, always on their real stars); the 88 Western constellations + IAU boundaries + star names; four coordinate grids (horizon / equatorial / ecliptic / mansion degrees); scale overlays; poles and the precession circle / the analemma; magnitude filter (1.0–6.5, default 4.0); click to read coordinates / angular-distance measurement / rise, transit and set times (Bennett atmospheric refraction).
+
+#### Almanac
+- Lunar calendar dates / 24 solar terms / date selection / suitable and unsuitable activities.
+
+#### Database
+- A built-in catalog of high-confidence celebrity charts (tens of thousands of A/AA-rated birth records), fully offline with sub-second search: keyword / sign / gender / birth year / rating / category filters and sorting.
+- Each entry shows a zodiac wheel (counter-clockwise, increasing longitude), life events and category tags; **one click adds it to chart management** — import any celebrity into your local chart library and cast it directly on the astrology / Bazi / Ziwei pages.
+
+#### History of Chinese Metaphysics
+- Built on public-domain classics (the Twenty-Four Histories, the Taiping Guangji and others): a compilation of figures, stories, the lineages of the arts and celestial-event records (thousands of events and tens of thousands of observations).
+- An offline historical map of China + a force-directed relationship graph + a chronological timeline, searchable by dynasty / discipline / person; any historical moment can be sent straight into a chart, with the original classical text available for cross-checking.
+
+#### Classics
+- An offline library of 186 classical works on the arts (about 1,700 fascicles, 6.6 million characters). Each work lists its author and period, how complete it is, its base edition and the source of the digital text. Browse it as a bookshelf or a catalogue; books you have opened appear under "Continue reading".
+- The reader shows a fascicle → section outline, keeps interlinear notes and verses laid out as in the original, and links each page number to the scanned base text. Persons, books and terms are marked; you can highlight, annotate and keep notes, and search the whole library or one book.
+- Send any passage to AI analysis as a reference, cited by paragraph number and source (short form, GB/T 7714 or academic footnote), or send a verdict you read straight to Verify.
+
+#### Verify
+- Turn a verdict, from the classics or your own, into a claim — a chart condition and a life outcome — and test it against the built-in celebrity database. Try it on 60 people first to check the criteria, then run the full set.
+- The result is stated in plain words, with the risk ratio and its 95% interval, an exact test's p-value against a fixed threshold, a forest plot by data rating, sex and birth decade, and an evidence chain from casting to verdict that you can recompute step by step.
+- A claim is locked before its first full run, so the criteria are fixed before you see the result; later edits are saved as new versions and kept on record. Changes can be undone, and deleted claims go to a recycle bin.
+
+#### Reference
+- Trigram imagery / the twelve chained palaces / quick Bazi rule lookups; a true-solar-time calculator.
+
+### Cross-technique capabilities
+
+- **Local storage**: chart records and case records are saved locally (tags, snapshots, raw structured backend data), with JSON import / export and full state restore on reopen.
+- **Chart notes** (memo), the charting configuration drawer (aspect selection / orbs / displayed bodies / chart components / chart distribution), and a small-tools drawer.
+- **Command palette and shortcuts**: ⌘K opens a command palette that reaches every page, sub-page and main action; ⌘/ lists the keyboard shortcuts. The system menu uses the same command list.
+- **AI that works the current page** (with Agent Actions on in AI analysis): the assistant can switch pages, change options and cast a chart when you ask; anything that would replace what you are looking at asks first, according to the approval level you set. Deleting, restoring, keys, permissions, import / export and installing updates are left to you.
+- **Readable and reachable**: icon-only buttons are labelled, charts and canvases have text descriptions, the planetarium has a Body List, and pages can be used from the keyboard alone.
+
+</details>
+
+<details>
+<summary><b>全功能清单（中文）</b></summary>
+<br/>
 
 导航把所有模块归为三组：**命**（命盘与推运）、**卜**（易与三式）、**工具**。模块名与应用内页签一一对应。
 
@@ -288,21 +440,73 @@
 - **AI 照你的话操作当前页**（在 AI 分析里开着行动能力时）：翻页、换选项、起一课；会换掉当前内容的按你定的审批档先问。删除、恢复、密钥、授权、导入导出、装更新只有你本人能点。
 - **看得清、点得准**：只显图标的按钮都有名字，盘面与画布有文字说明，天文馆有「天体清单」；页面可以只用键盘操作。
 
+</details>
+
+<details>
+<summary><b>About Horosa · 星阙是什么</b></summary>
+<br/>
+
+Horosa is a desktop workstation for metaphysics and divination that puts almost every traditional art inside a single native macOS application. Western astrology (natal charts, the full timing chain, relationship charts) sits next to the Chinese systems (Bazi, Ziwei, Qimen, Liuren, Taiyi, Liuyao, Feng Shui, Qizheng Siyu), Vedic astrology, Hellenistic astrology, Hamburg-school quantitative charts, Tarot, geomancy and more — with built-in multi-LLM AI analysis on top.
+
+The goal: **stop hopping between a dozen single-purpose web chart calculators, and never hand-assemble the Python / Java / ephemeris runtime underneath.** Download one signed, notarized, offline installer and open a finished app.
+
+This repository is the macOS delivery of that app: the application source, the shared runtime, the Tauri desktop shell, and the release pipeline that turns all of it into a single `.pkg`.
+
+- **Current version**: 3.18.0 (runtime `3.18.0-runtime1`)
+- **Platform**: macOS 12+ on Apple Silicon (`arm64`) only
+- **Interface**: Simplified Chinese / Traditional Chinese / English / Japanese
+- **License**: AGPL-3.0-only
+
+### Interface languages
+
+Horosa runs in Simplified Chinese, Traditional Chinese, English or Japanese. Pick one under **Settings** in the page header; it applies at once and is remembered.
+
+- **Choose at install time**: the installer's Installation Type step offers English, 简体中文 (Simplified Chinese), 繁體中文 (Traditional Chinese) or 日本語 (Japanese), and the app opens in that language from the first launch (updates keep your current setting by default). The installer's own pages follow your system language.
+- **The whole app switches**: buttons, explanations, chart labels, the right-hand tabs and the help manual, as well as the system menu bar, system dialogs, and the launch, Preferences and Diagnostics windows.
+- **Terms follow the English literature**: each art uses the names found in its English-language books and scholarship (for example, the eight Gates of Qimen and Taiyi, and the Four Prognostications of Liuren), with one term per concept within an art. The help manual includes a Chinese–English glossary.
+- **Sources stay in the original**: quotations from the classics, historical entries and personal names are shown as written; the seals of named masters keep their characters.
+- **Laid out for English**: label columns, tabs and chart text are sized for English, so nothing wraps mid-word or overflows. The Chinese interfaces are unchanged, and switching back and forth leaves no trace.
+
 ---
 
-## 网页版一键启动(从源码)
+星阙 Horosa 是一套桌面端玄学工作站，把几乎所有玄学术数放进同一个原生 macOS 应用里。从西方占星（本命、推运链、合盘）到中国术数（八字、紫微、奇门、六壬、太乙、六爻、风水、七政四余），再到印度吠陀、希腊化、汉堡量化、塔罗、地占等，外加内置多 LLM AI 分析。
 
-不装 .pkg,直接从源码把星阙跑成本地网页版:
+目标是：**不再在十几个单一用途的网页排盘器之间来回切换，也不用手工拼装底层的 Python / Java / 星历运行时**。下载一个签名、公证、离线的安装包，打开就是成品。
 
-- **启动**:双击仓库根目录的 `Horosa_OneClick_Mac.command` —— 有现成构建产物几秒即开浏览器;首次运行自动补齐工具链并构建(Mongo/Redis 对本产品是可选依赖,默认跳过;需要时 `HOROSA_SKIP_DB_SETUP=0` 开启)。
-- **停止**:双击 `Horosa_Stop_Mac.command`(回收全部端口实例,只停带本产品指纹的进程,绝不误伤其它软件)。
-- **用 ZIP 下载的注意**:GitHub「Download ZIP」会丢脚本执行位——先执行一次 `chmod +x horosa *.command tools/mac/*.command scripts/mac/*.sh`;首次双击若被 Gatekeeper 拦截,右键该文件 → 打开。`git clone` 获取则两者皆免。
-- **端口被占**:自动换用 18899/19999/18000 起的空闲口,无需手动处理。
-- 全部可调项(端口/跳过构建/下载镜像等)见 [docs/WEB_LOCAL_LAUNCH.md](docs/WEB_LOCAL_LAUNCH.md);大陆网络已内置 TUNA/npmmirror 镜像回退。
+本仓承担 macOS 这一侧的交付：应用源码、共享运行时、Tauri 桌面外壳，以及把这一切打成单个 `.pkg` 的发布链路。
 
-<a id="mcp"></a>
+- **当前版本**：3.18.0（运行时 `3.18.0-runtime1`）
+- **平台**：仅 macOS 12+ / Apple Silicon（`arm64`）
+- **界面**：简体中文 / 繁体中文 / English / 日本語
+- **许可**：AGPL-3.0-only
 
-## 无头模式 · 终端 · MCP · REST(不开 App,AI 拿到仓库即用)
+### 界面语言
+
+星阙有简体中文、繁体中文、English、日本語四种界面，在页头「设置」里切换，立刻生效、重开沿用。
+
+- **安装时就能选**：安装器「安装类型」一步可选 English、简体中文、繁體中文或日本語，装好后第一次打开就是这种语言（更新安装默认保持原来的设置）。安装器自己的页面按系统语言显示。
+- **整套都换**：按钮、说明、盘面标注、右栏各页、帮助手册，连同系统菜单栏、系统对话框、启动窗口、偏好设置和诊断中心。
+- **术语照英文文献**：各门术数用本行英文专著与学术译法里通行的名称（如奇门、太乙的八门作 Gate，六壬四课作 Four Prognostications），同一个词在同一门术数里只有一个译名；帮助手册附中英术语对照。
+- **原文不译**：古籍引文、历史条目与人名照原文显示，名家印章保留汉字。
+- **英文单独排版**：标签列、页签与盘面文字按英文长度排过，不折行断词、不溢出；中文界面一字不变。来回切换不留痕。
+
+</details>
+
+<details>
+<summary><b>Headless mode, terminal, MCP and REST · 无头模式</b></summary>
+<br/>
+
+Every Horosa AI tool (records, chart casting, synastry data, election by school, the celebrity database, history-of-metaphysics (Xuanshi) search …) works without opening the app:
+
+- **One command each** (macOS only; the first setup takes a dozen-odd minutes, about 5 GB, and needs network access): `./horosa setup` (first run: toolchain + build) → `./horosa start` (local compute services + headless API server) → `./horosa doctor` (self-check).
+- **Hand it to an AI**: open this repo in Claude Code and it offers the `horosa` MCP server automatically (root `.mcp.json` registers `./horosa mcp`); for Claude Desktop / Cursor / Codex, register the repo's `horosa` (argument `mcp`) as an MCP server — see [docs/HEADLESS.md](docs/HEADLESS.md).
+- **Terminal**: `./horosa tools` / `./horosa call <tool> k=v …` / `./horosa records <name>` … (same subcommands as the desktop app's terminal command; `--json` for machine-readable output).
+- **REST**: after `./horosa start`, `http://127.0.0.1:<port>/api/v1` (OpenAPI generated live; the token is in the endpoint file).
+- **Models and data**: `./horosa ai add <provider>` configures a model for `run_analysis` (key typed hidden and stored encrypted; or set `HOROSA_AI_PROVIDER` etc. as environment variables, never written to disk); `./horosa export` / `./horosa import` use the same format as the desktop full backup.
+- **Batch validation**: `./horosa batch cases.csv -t bazi,astrochart -o out.jsonl` casts every case with every chosen technique and writes one JSONL line per case plus a summary (resumable, adjustable parallelism; `--celebrities` uses the built-in ~59k-chart celebrity database). `./horosa batch-pack` builds a runtime bundle that runs on a headless Linux server with just Node + Python (+ JDK) — see [docs/HEADLESS.md](docs/HEADLESS.md).
+- Full usage, client setup and troubleshooting: [docs/HEADLESS.md](docs/HEADLESS.md). Self-test: `./horosa selftest` (real tools, temporary data dir, no windows).
+
+---
 
 星阙的全部 AI 工具(建档、起盘、合盘取数、各流派择日、名人库、玄学史……)不开 App 也能用:
 
@@ -314,7 +518,201 @@
 - **批量验证**:`./horosa batch 命例.csv -t bazi,astrochart -o out.jsonl`(一批命例逐例逐技法起盘,一行一例 JSONL + 汇总;断点续跑、并发可调;`--celebrities` 用内置名人库约 5.9 万例);`./horosa batch-pack` 打运行包,Linux 服务器上只要 Node + Python(+ JDK)即可跑。见 [docs/HEADLESS.md](docs/HEADLESS.md#批量验证一批命例--一组技法linux-服务器上也能跑)。
 - 全部用法、各 AI 客户端配法与排障见 [docs/HEADLESS.md](docs/HEADLESS.md);自测 `./horosa selftest`(真工具、临时数据目录、零窗口)。
 
-## 四、许可与第三方
+</details>
+
+<details>
+<summary><b>Run the web version from source · 网页版一键启动</b></summary>
+<br/>
+
+Prefer running from source instead of the `.pkg`? One double-click:
+
+- **Start**: double-click `Horosa_OneClick_Mac.command` in the repo root. With build artifacts present it opens your browser in seconds; the first run bootstraps the toolchain and builds automatically (Mongo / Redis are optional for this product and skipped by default — set `HOROSA_SKIP_DB_SETUP=0` to install them).
+- **Stop**: double-click `Horosa_Stop_Mac.command` — it reclaims every port instance and only touches processes carrying this product's fingerprint, never other software.
+- **Downloaded as ZIP?** GitHub's "Download ZIP" drops the executable bit — run `chmod +x horosa *.command tools/mac/*.command scripts/mac/*.sh` once, and use right-click → Open the first time to pass Gatekeeper. `git clone` needs neither.
+- **Ports busy?** It automatically falls back to free ports starting at 18899 / 19999 / 18000 — nothing to do by hand.
+- All tunables (ports, skip-build flags, download mirrors, …) are documented in [docs/WEB_LOCAL_LAUNCH.md](docs/WEB_LOCAL_LAUNCH.md); mainland-China mirror fallbacks (TUNA / npmmirror) are built in.
+
+---
+
+不装 .pkg,直接从源码把星阙跑成本地网页版:
+
+- **启动**:双击仓库根目录的 `Horosa_OneClick_Mac.command` —— 有现成构建产物几秒即开浏览器;首次运行自动补齐工具链并构建(Mongo/Redis 对本产品是可选依赖,默认跳过;需要时 `HOROSA_SKIP_DB_SETUP=0` 开启)。
+- **停止**:双击 `Horosa_Stop_Mac.command`(回收全部端口实例,只停带本产品指纹的进程,绝不误伤其它软件)。
+- **用 ZIP 下载的注意**:GitHub「Download ZIP」会丢脚本执行位——先执行一次 `chmod +x horosa *.command tools/mac/*.command scripts/mac/*.sh`;首次双击若被 Gatekeeper 拦截,右键该文件 → 打开。`git clone` 获取则两者皆免。
+- **端口被占**:自动换用 18899/19999/18000 起的空闲口,无需手动处理。
+- 全部可调项(端口/跳过构建/下载镜像等)见 [docs/WEB_LOCAL_LAUNCH.md](docs/WEB_LOCAL_LAUNCH.md);大陆网络已内置 TUNA/npmmirror 镜像回退。
+
+</details>
+
+<details>
+<summary><b>Technology and architecture · 技术栈与架构</b></summary>
+<br/>
+
+| Layer | Technology | Notes |
+| --- | --- | --- |
+| Desktop shell | **Tauri 2 (Rust)** | Native shell: lifecycle / windows / runtime bootstrap / in-app updates / zoom persistence; Developer ID signed + Apple notarized; the offline runtime ships inside the package |
+| Frontend | **React 17 + UMI 3 + TypeScript / JS**, Ant Design | D3 chart drawing, Babylon.js / Three.js 3D, Plotly astro-maps, Monaco editor for AI export templates |
+| Backend (business) | **Java 17 / Spring Boot 2.7** (multi-module Maven) | Hosts the core astrology and Chinese-method services; listens on `:9999` (request bodies RSA-encrypted); heavy computation is forwarded to Python |
+| Backend (computation) | **Python 3.11+** (the desktop package bundles 3.12) | Wraps Swiss Ephemeris (`pyswisseph`) + flatlib (modified) + vendored traditional-method engines; CherryPy REST on `:8899` |
+
+**Port conventions**: frontend ↔ Java `:9999` (RSA-encrypted envelope); Java ↔ Python `:8899`; the frontend's static port is allocated dynamically (multiple instances never collide).
+
+### Architecture
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-runtime-en-dark.png">
+  <img alt="Horosa runtime architecture: a native shell hosts the interface; the interface computes charts through a local Java backend (:9999, RSA-encrypted) and a Python compute engine (:8899); external agents connect over MCP / REST; updates arrive per component from GitHub Releases" src="docs/assets/architecture-runtime-en-light.png" width="100%">
+</picture>
+
+- **On your Mac**: the native shell (Rust / Tauri 2) starts the bundled Java backend and Python compute engine, and the interface runs in the shell's WebView. Interface requests go to `:9999` RSA-encrypted, and heavy computation is forwarded to `:8899`; the traditional Chinese engines (Qimen, Taiyi, Jinkou and others) are called directly on `:8899`. Ephemerides, the classics library and other data ship inside the installer, so charts and progressions need no network.
+- **AI analysis**: forwarded by the backend to the model API you configure (Anthropic / OpenAI / Gemini / Ollama and others); keys stay on your Mac.
+- **External agents**: once "external agent connection" is switched on in AI analysis, Claude, Cursor, Codex and others can call Horosa's tools through the shell's MCP / REST endpoints; without the app, use `./horosa` from this repository (see "Headless mode" below).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-pipeline-en-dark.png">
+  <img alt="Horosa from source to update: three source trees pass the release gate, then ship as a signed, notarized installer plus 8 update parts on GitHub Releases; the in-app updater downloads only changed parts, verifies and stages them, then swaps atomically" src="docs/assets/architecture-pipeline-en-light.png" width="100%">
+</picture>
+
+- **From source to update**: the three source trees first pass the release gate (tests + preflight checks), then ship as a signed, notarized `.pkg` installer plus 8 update parts identified by content hash (SHA-256), all on GitHub Releases. The in-app updater downloads only parts whose hash changed, verifies and stages them, then swaps them in atomically; if any step fails, the installed version stays untouched and a full update takes over.
+
+Both diagrams are generated by [`docs/assets/src/architecture.py`](docs/assets/src/architecture.py) (Simplified Chinese, Traditional Chinese and English, light and dark, with a built-in layout check); edit and re-run it to update them.
+
+---
+
+| 层 | 技术 | 说明 |
+| --- | --- | --- |
+| 桌面壳 | **Tauri 2（Rust）** | 原生外壳：生命周期 / 窗口 / 运行时引导 / 应用内更新 / 缩放持久化；Developer ID 签名 + Apple 公证；离线运行时随包交付 |
+| 前端 | **React 17 + UMI 3 + TypeScript / JS**，Ant Design | D3 绘盘、Babylon.js / Three.js 三维、Plotly 星体地图、Monaco 编辑 AI 导出模板 |
+| 后端（业务） | **Java 17 / Spring Boot 2.7**（多模块 Maven） | 承载占星与中国术数核心服务；监听 `:9999`（前端请求体 RSA 加密），重计算转发 Python |
+| 后端（计算） | **Python 3.11+**（桌面包内置 3.12） | 封装 Swiss Ephemeris（`pyswisseph`）+ flatlib（改写版）+ vendored 传统术数计算引擎；CherryPy REST `:8899` |
+
+**端口约定**：前端 ↔ Java `:9999`（RSA 加密信封）；Java ↔ Python `:8899`；前端静态端口动态分配（多实例不撞）。
+
+### 架构图
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-runtime-zh-dark.png">
+  <img alt="星阙 Horosa 运行时架构：原生外壳托管界面；界面经本机 Java 业务后端（:9999，RSA 加密）与 Python 计算引擎（:8899）排盘；外部智能体经 MCP / REST 接入；更新从 GitHub Releases 按部件下载" src="docs/assets/architecture-runtime-zh-light.png" width="100%">
+</picture>
+
+- **本机运行**：原生外壳（Rust / Tauri 2）启动随安装包附带的 Java 业务后端和 Python 计算引擎，界面跑在外壳的 WebView 里。界面的请求经 RSA 加密发给 `:9999`，重计算再转给 `:8899`；奇门、太乙、金口诀等术数引擎由界面直连 `:8899`。星历、典籍书库等数据随安装包附带，排盘与推运不用联网。
+- **AI 分析**：经业务后端转发给你配置的模型接口（Anthropic / OpenAI / Gemini / Ollama 等），密钥存在本机。
+- **外部智能体**：在 AI 分析里开启「外部智能体连接」后，Claude、Cursor、Codex 等可经外壳的 MCP / REST 接口调用星阙的工具；不开 App 时用仓库里的 `./horosa`（见下文「无头模式」）。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-pipeline-zh-dark.png">
+  <img alt="星阙 Horosa 从源码到更新：前端、业务后端、计算引擎三块源码过发布自检，打成签名公证的安装包和 8 个增量部件，发到 GitHub Releases；App 内更新只下载变了的部件，校验、暂存后原子替换" src="docs/assets/architecture-pipeline-zh-light.png" width="100%">
+</picture>
+
+- **从源码到更新**：三块源码先过发布自检（测试 + 预检闸门），再打成签名、公证的 `.pkg` 安装包和 8 个按内容哈希（SHA-256）区分的增量部件，一起发到 GitHub Releases。App 内更新只下载哈希变了的部件，校验、暂存后原子替换；任何一步失败，已装的版本原封不动，自动改走完整更新。
+
+两张图由 [`docs/assets/src/architecture.py`](docs/assets/src/architecture.py) 生成（中英、明暗各一版，生成前自带版面检查），改了重跑即可。
+
+</details>
+
+<details>
+<summary><b>FAQ · 常见问题</b></summary>
+<br/>
+
+**Do I need to clone the repository to use Horosa?**
+No. Download the offline installer from the latest release.
+
+**Do I need to install Python or Java myself?**
+No. The offline installer carries the complete runtime.
+
+**Why are there other files in the release?**
+The installer, the in-app updater, the notarization flow and the runtime publishing pipeline need them. For end users, the offline `.pkg` is the only thing that matters.
+
+**Will updates remove my data?**
+No. Application and runtime updates replace the program and the shared runtime; they are not designed to erase your saved charts and cases.
+
+**Is an Intel Mac supported?**
+Not at the moment — the release targets macOS 12+ on Apple Silicon (`arm64`) only.
+
+**Is there an English interface?**
+Yes. Choose English under Settings in the page header: pages, chart labels, the help manual, the system menu and the app's own windows switch to English. Quotations from the classics and historical records stay in the original Chinese.
+
+---
+
+**桌面版、官网、ChatGPT 插件和 Horosa Skill 有什么区别？**
+- **桌面版**（本仓库）：装在你自己电脑上的完整软件，盘面、典籍、名人库、天文馆都在里面，排盘不用联网。
+- **官网 [horosa.org](https://horosa.org/zh-hans/)**：各版本的介绍、下载与支持都从这里进；网站本身不排盘。
+- **[ChatGPT / Codex 插件](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)**：在对话里直接请它排盘。63 个在线的只读计算工具，免费，不用注册；和桌面版是两个独立的程序，读不到你存的命盘。
+- **[Horosa Skill](https://github.com/Horace-Maxwell/horosa-skill)**：给 Claude Code、Codex 等智能体用，119 种技法做成在本机运行的 MCP 服务与命令行，断网可用。
+
+**需要联网吗？**<br />
+排盘、推运、典籍、名人库都离线可用。只有 AI 分析（本地模型除外）、检查更新，以及你同意后才加载的在线地图选点会联网。
+
+**收费吗？**<br />
+不收费，源码以 AGPL-3.0 公开。AI 分析用的是你自己配置的模型服务，费用由那家服务收取；用本地 Ollama 则没有费用。
+
+**算得准吗？**<br />
+行星位置对 NASA JPL、农历与节气对香港天文台逐项比对过，结果写在[精度报告](docs/ACCURACY_REPORT.md)里。各家口径不同的地方，应用里都可以切换。
+
+**有英文或日文界面吗？**<br />
+有。在页头「设置」里选 English 或 日本語，安装时也能选：各页、盘面标注、帮助手册、系统菜单与软件自己的窗口一起换；古籍引文与历史记载保留中文原文。
+
+**安装完还要自己装 Python 或 Java 吗？**<br />
+不需要。离线安装包里已经带着运行所需的全部内容。
+
+**更新时会删掉我的数据吗？**<br />
+不会。应用更新与运行时切换替换的是程序与共享运行时，不会清空你保存的命盘与事盘。
+
+**支持 Intel 的 Mac 吗？**<br />
+暂不支持。当前发布只面向 macOS 12+ 的 Apple Silicon（`arm64`）。
+
+更多问题见[详版说明](README_ZH.md)。
+
+</details>
+
+<details>
+<summary><b>Documentation · 文档与入口</b></summary>
+<br/>
+
+- Installer and release pipeline: [Horosa_Desktop_Installer/README.md](Horosa_Desktop_Installer/README.md)
+- Community documents: [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [SUPPORT.md](SUPPORT.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- Legal & privacy: [docs/legal](docs/legal/) (Terms of Service · Privacy Policy · Security · Network · Open-source notices)
+- Third-party licensing: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- Application source: `Horosa-Web/` — frontend in `astrostudyui`, backends in `astrostudysrv` and `astropy`, vendored engines in `vendor`
+- Language editions: [README.md](README.md) (Chinese portal) · [README_ZH.md](README_ZH.md) (Chinese guide) · [README_ZH_HANT.md](README_ZH_HANT.md) (Traditional Chinese) · [README_JA.md](README_JA.md) (Japanese)
+
+---
+
+- 安装器与发布链路：[Horosa_Desktop_Installer/README.md](Horosa_Desktop_Installer/README.md)
+- 社区文档：[CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [SUPPORT.md](SUPPORT.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- 法律与隐私：[docs/legal](docs/legal/)(服务条款 · 隐私政策 · 安全 · 网络 · 开源声明)
+- 语言详版：[README_ZH.md](README_ZH.md)（简体中文详版）· [README_ZH_HANT.md](README_ZH_HANT.md)（繁體中文）· [README_EN.md](README_EN.md)（English Guide）· [README_JA.md](README_JA.md)（日本語）
+
+</details>
+
+
+## Thanks · 致谢
+
+The lineage matters. Horosa was originally created by **郑大哥**, with **荀爽-Herakleios** contributing to the design, and they released the related App and Web versions so that others could study, learn from and extend them. This macOS edition stands on the Horosa system, the divination workflows and the spirit of open sharing they established, and continues the work: macOS delivery, runtime packaging, feature integration and experience refinements.
+
+Special thanks to [kentang2017](https://github.com/kentang2017) for the long-running, openly shared Python projects on traditional Chinese divination — Horosa integrates or adapts several of their calculation engines. Upstreams identified as MIT-licensed keep their licenses in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and the corresponding vendored directories; projects without an explicit open-source declaration are listed separately, so no license is assumed where none was declared. Thanks as well to everyone who keeps testing, reporting and fixing things to make Horosa more complete.
+
+星阙的源流不能忘。最早的星阙 Horosa 由**郑大哥**一手创建，**荀爽-Herakleios** 参与辅助设计，并把相关 App 与 Web 公开出来，后来者才有得研究、学习与延展。本 macOS 版正是在他们搭好的星阙体系、术数工作流与公开分享精神之上，继续做 macOS 交付、运行时打包、功能整合与体验改良。
+
+特别感谢 [kentang2017](https://github.com/kentang2017) 长期公开的传统术数 Python 项目 —— 星阙接入或适配了其中多项计算引擎；已声明 MIT 的上游在 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与对应 vendored 目录保留许可证，未找到明确开源声明的项目则单独标注、避免混同。也感谢每一位持续测试、反馈、修复，推动星阙变得更完整的人。
+
+## License · 许可
+
+[AGPL-3.0-only](LICENSE)
+
+<details>
+<summary><b>Third-party notices · 第三方声明</b></summary>
+<br/>
+
+- **This project**: [AGPL-3.0-only](LICENSE).
+- **Legal & privacy**: Terms of Service / Privacy Policy / Security / Network / Open-source notices — see [docs/legal](docs/legal/) (Chinese and English).
+- **Third parties**: the complete list with license texts is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+  - Vendored traditional-method engines: some upstreams declare MIT (license texts kept in the corresponding `Horosa-Web/vendor/*/LICENSE`); some upstreams declare no license — these are listed separately and no open-source license is assumed for them.
+  - Celestial reference data from d3-celestial (BSD 3-Clause; constellation lines / IAU boundaries / Chinese three-enclosure derivations).
+  - flatlib (modified).
+  - Swiss Ephemeris (`pyswisseph`).
+
+---
 
 - **本项目**：[AGPL-3.0-only](LICENSE)。
 - **法律与隐私**：服务条款 / 隐私政策 / 安全说明 / 网络说明 / 开源声明,见 [docs/legal](docs/legal/)(中英双语)。
@@ -324,26 +722,25 @@
   - flatlib（改写版）。
   - Swiss Ephemeris（`pyswisseph`）。
 
+</details>
+
+
+## More from the author · 作者的其他项目
+
+<details>
+<summary><b>Nine projects · 九个项目</b></summary>
+<br/>
+
+- **[FactPack](https://github.com/Horace-Maxwell/factpack)**: a personal daily news briefing agent
+- **[Horosa Skill](https://github.com/Horace-Maxwell/horosa-skill)**: the Horosa engines as an agent skill your AI can call
+- **[Horosa for Windows](https://github.com/Horace-Maxwell/Horosa-Windows)**: the same workstation for Windows
+- **[Horosa for Linux (beta)](https://github.com/Horace-Maxwell/Horosa-Linux)**: the same workstation for Linux, currently in beta (x64 AppImage and .deb)
+- **[Horosa for Apple Watch](https://apps.apple.com/app/id6812405168)**: almanac, Bazi, Da Liuren, Qimen and Liuyao, all computed offline on the watch with no iPhone needed; free on the App Store (not yet available in mainland China)
+- **[Horosa 3D for Meta Quest](https://github.com/Horace-Maxwell/Horosa-3D)**: the planetarium, 3D chart and primary-direction sphere in a Meta Quest headset, opening with you standing at the centre of the sky; everything is computed on the headset and works offline; now on the Meta Horizon Store
+- **[Horosa mobile app for Mac](https://github.com/Horace-Maxwell/Horosa-PhoneAPP-Mac)**: a Mac port of the Horosa phone app released by Xun Shuang; credit to him and the original team
+- **[UI-Studio](https://github.com/Horace-Maxwell/UI-Studio)**: the whole UI and UX process for coding agents, with checks you can verify
+
 ---
-
-## 五、致谢
-
-星阙的源流不能忘。最早的星阙 Horosa 由**郑大哥**一手创建，**荀爽-Herakleios** 参与辅助设计，并把相关 App 与 Web 公开出来，后来者才有得研究、学习与延展。本 macOS 版正是在他们搭好的星阙体系、术数工作流与公开分享精神之上，继续做 macOS 交付、运行时打包、功能整合与体验改良。
-
-特别感谢 [kentang2017](https://github.com/kentang2017) 长期公开的传统术数 Python 项目 —— 星阙接入或适配了其中多项计算引擎；已声明 MIT 的上游在 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与对应 vendored 目录保留许可证，未找到明确开源声明的项目则单独标注、避免混同。也感谢每一位持续测试、反馈、修复，推动星阙变得更完整的人。
-
----
-
-## 六、文档与入口
-
-- 安装器与发布链路：[Horosa_Desktop_Installer/README.md](Horosa_Desktop_Installer/README.md)
-- 社区文档：[CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [SUPPORT.md](SUPPORT.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-- 法律与隐私：[docs/legal](docs/legal/)(服务条款 · 隐私政策 · 安全 · 网络 · 开源声明)
-- 语言详版：[README_ZH.md](README_ZH.md)（简体中文详版）· [README_ZH_HANT.md](README_ZH_HANT.md)（繁體中文）· [README_EN.md](README_EN.md)（English Guide）· [README_JA.md](README_JA.md)（日本語）
-
----
-
-## 七、作者的其他项目
 
 - **[FactPack](https://github.com/Horace-Maxwell/factpack)**：个人每日新闻简报助手
 - **[Horosa Skill](https://github.com/Horace-Maxwell/horosa-skill)**：星阙术数 Skill，让 AI 直接调用星阙的排盘引擎
@@ -354,13 +751,14 @@
 - **[星阙 Horosa 手机版 · Mac 适配](https://github.com/Horace-Maxwell/Horosa-PhoneAPP-Mac)**：参考荀爽所发的星阙手机 App 做的 Mac 适配，请不要忘记爽哥和所有开发团队人员的贡献
 - **[UI-Studio](https://github.com/Horace-Maxwell/UI-Studio)**：从调研到交付的完整界面设计流程
 
----
+</details>
+
 
 ## Star History
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=horace-maxwell/horosa-web-app-comprehensively-improved-macos&type=Date&theme=dark" />
-  <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=horace-maxwell/horosa-web-app-comprehensively-improved-macos&type=Date" width="100%" />
+  <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=horace-maxwell/horosa-web-app-comprehensively-improved-macos&type=Date" width="640" />
 </picture>
 
 <sub>[star-history.com](https://star-history.com/#Horace-Maxwell/Horosa-MacOS&Date)</sub>

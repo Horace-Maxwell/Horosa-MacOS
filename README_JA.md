@@ -3,23 +3,23 @@
 [简体中文](README.md) · [繁體中文](README_ZH_HANT.md) · [English](README_EN.md) · **日本語**
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-ja-dark.png">
-  <img alt="Horosa(星闕):あらゆる占術を、ひとつのネイティブ Mac アプリに" src="docs/assets/banner-ja-light.png" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banner-ja-dark.webp">
+  <img alt="Horosa(星闕):あらゆる占術を、ひとつのネイティブ Mac アプリに" src="docs/assets/readme/banner-ja-light.webp" width="100%">
 </picture>
 
 ### 東洋と西洋の占術をひとつにまとめたデスクトップ・ワークステーション
 
 26 の技法、オフラインのチャート作成、推運、AI 解析。*地表最强全能玄学术数 Mac 工作站*
 
-[![License](https://img.shields.io/github/license/Horace-Maxwell/Horosa-MacOS?style=for-the-badge&color=9a7536)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/Horace-Maxwell/Horosa-MacOS?style=for-the-badge&label=release&color=15130f)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest)
-[![Platform](https://img.shields.io/badge/macOS%2012%2B-Apple%20Silicon-15130f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest)
-[![Installer downloads](https://img.shields.io/badge/installer%20downloads-5.5k-9a7536?style=for-the-badge)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases)
+[![License](docs/assets/readme/license.svg)](LICENSE)
+[![Release](docs/assets/readme/version-3.18.0-badge.svg)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest)
+[![Platform](docs/assets/readme/macos.svg)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest)
+[![Installer downloads](docs/assets/readme/downloads.svg)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases)
 
-[![Signed & Notarized](https://img.shields.io/badge/Developer%20ID-signed%20%26%20notarized-1f6feb?style=flat-square)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest)
-[![Discussions](https://img.shields.io/github/discussions/Horace-Maxwell/Horosa-MacOS?style=flat-square&label=discussions)](https://github.com/Horace-Maxwell/Horosa-MacOS/discussions)
-[![MCP](https://img.shields.io/badge/AI-MCP%20%C2%B7%20CLI%20%C2%B7%20REST-8a8270?style=flat-square)](#mcp)
-[![Stars](https://img.shields.io/github/stars/Horace-Maxwell/Horosa-MacOS?style=flat-square)](https://github.com/Horace-Maxwell/Horosa-MacOS/stargazers)
+[![Signed & Notarized](docs/assets/readme/signed.svg)](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest)
+[![Discussions](docs/assets/readme/discussions.svg)](https://github.com/Horace-Maxwell/Horosa-MacOS/discussions)
+[![MCP](docs/assets/readme/ai.svg)](#mcp)
+[![Stars](docs/assets/readme/stars.svg)](https://github.com/Horace-Maxwell/Horosa-MacOS/stargazers)
 
 **[⬇️ ダウンロード](https://github.com/Horace-Maxwell/Horosa-MacOS/releases/latest/download/Horosa-Installer-macos-arm64-offline.pkg)** · **[🖼 スクリーンショット](#screenshots)** · **[📚 機能一覧](#features)** · [🤖 AI から使う](#mcp) · [📜 すべてのリリース](https://github.com/Horace-Maxwell/Horosa-MacOS/releases)
 
